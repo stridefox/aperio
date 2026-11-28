@@ -35,7 +35,7 @@ class SecuritySettings(BaseSettings):
     Attributes:
         JWT_SECRET_KEY (str): Secret key for JWT
         JWT_ALGORITHM (str): Algorithm for JWT
-        JWT_EXPIRY_TIME (int): Expiry time for JWT in seconds
+        JWT_EXPIRY_TIME (int): Expiry time for JWT in minutes
     """
     model_config = SettingsConfigDict(
         env_file=".env", 
