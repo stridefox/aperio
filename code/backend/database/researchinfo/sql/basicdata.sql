@@ -1,0 +1,3 @@
+/*
+Stores the actual data needed for the application to function.
+*/
