@@ -6,7 +6,7 @@ Implements the security utilities for the backend: password hashing
 """
 
 # Importing from local modules
-from core.config import SecuritySettings
+from core.config import SecuritySettings, get_security_settings
 from core.exceptions import InvalidToken, TokenExpired
 
 # Importing the necessary modules
@@ -29,7 +29,7 @@ class PasswordManager:
     """
     password_hasher = PasswordHash.recommended()
 
-    def encrypt_password(self, password: str) -> str:
+    def hash_password(self, password: str) -> str:
         """
         Hashes a password for storing in the database.
 
@@ -41,18 +41,18 @@ class PasswordManager:
         """
         return self.password_hasher.hash(password)
 
-    def verify_password(self, input_password: str, actual_password: str) -> bool:
+    def verify_password(self, input_password: str, hashed_password: str) -> bool:
         """
         Checks whether a password matches a stored hash.
 
         Args:
             input_password (str): The plain-text password entered by the user.
-            actual_password (str): The password hash stored in the database.
+            hashed_password (str): The password hash stored in the database.
 
         Returns:
             bool: True if the password matches the hash, otherwise False.
         """
-        return self.password_hasher.verify(input_password, actual_password)
+        return self.password_hasher.verify(input_password, hashed_password)
 
 class JWTManager:
     """
@@ -60,9 +60,10 @@ class JWTManager:
 
     Attributes:
         jwt_data (SecuritySettings): The secret key, algorithm and expiry
-            time, read from the environment.
+            time, read from the environment the first time they're used.
         oauth2_scheme (OAuth2PasswordBearer): Reads the token from the
-            request's "Authorization: Bearer <token>" header.
+            request's "Authorization: Bearer <token>" header. tokenUrl is the
+            login route, used by the "Authorize" button in /docs.
 
     Example:
         jwt_manager = JWTManager()
@@ -71,8 +72,18 @@ class JWTManager:
         @router.get("/me")
         def me(payload: dict = Depends(jwt_manager.decode_jwt_token)): ...
     """
-    jwt_data = SecuritySettings()
-    oauth2_scheme = OAuth2PasswordBearer(tokenUrl = "/users/login")
+    oauth2_scheme = OAuth2PasswordBearer(tokenUrl = "/api/v1/auth/login")
+
+    # Claims every token must contain; tokens without them are rejected
+    REQUIRED_CLAIMS = ["exp", "sub"]
+
+    @property
+    def jwt_data(self) -> SecuritySettings:
+        """
+        Returns the cached security settings. Read lazily so importing this
+        module doesn't require the environment to be set up.
+        """
+        return get_security_settings()
 
     def encode_jwt_token(self, data: dict) -> str:
         """
@@ -121,16 +132,20 @@ class JWTManager:
 
         Raises:
             TokenExpired: If the token's expiry time has passed.
-            InvalidToken: If the token is malformed or its signature is invalid.
+            InvalidToken: If the token is malformed, its signature is invalid,
+                or it is missing a required claim ("exp" or "sub").
         """
 
         try:
 
-            # Decoding the token; this also checks the signature and expiry
+            # Decoding the token; this also checks the signature and expiry,
+            # and rejects tokens missing a required claim (so a token without
+            # "exp" can't be valid forever)
             data = jwt.decode(
                 token,
                 key = self.jwt_data.JWT_SECRET_KEY,
-                algorithms = [self.jwt_data.JWT_ALGORITHM]
+                algorithms = [self.jwt_data.JWT_ALGORITHM],
+                options = {"require": self.REQUIRED_CLAIMS}
             )
 
         except jwt.ExpiredSignatureError:
