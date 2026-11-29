@@ -6,7 +6,6 @@ Defines the application settings, read from environment variables and the
 """
 
 # Importing the necessary modules 
-from functools import lru_cache
 from typing import Literal
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -55,19 +54,3 @@ class SecuritySettings(BaseSettings):
     JWT_SECRET_KEY: str = Field(min_length = 32)
     JWT_ALGORITHM: Literal["HS256", "HS384", "HS512"] = "HS256"
     JWT_EXPIRY_TIME: int = Field(gt = 0)
-
-
-@lru_cache
-def get_security_settings() -> SecuritySettings:
-    """
-    Returns the security settings, reading them from the environment on the
-    first call only.
-
-    Loading them in a function rather than at import time means importing
-    core.security doesn't fail when .env is missing (e.g. in tests), and
-    tests can clear the cache with get_security_settings.cache_clear().
-
-    Returns:
-        SecuritySettings: The cached security settings.
-    """
-    return SecuritySettings()
