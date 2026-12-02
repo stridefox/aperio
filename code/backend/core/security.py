@@ -8,6 +8,8 @@ Implements the security utilities for the backend: password hashing
 # Importing from local modules
 from core.config import SecuritySettings
 from core.exceptions import InvalidToken, TokenExpired
+from features.auth.schema.input import UserInformation
+from features.auth.schema.response import TokenResponse
 
 # Importing the necessary modules
 import jwt
@@ -15,6 +17,7 @@ from datetime import datetime, timezone, timedelta
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 from pwdlib import PasswordHash
+from uuid import uuid4
 
 class PasswordManager:
     """
@@ -74,75 +77,34 @@ class JWTManager:
     jwt_data = SecuritySettings()
     oauth2_scheme = OAuth2PasswordBearer(tokenUrl = "/users/login")
 
-    def encode_jwt_token(self, data: dict) -> str:
-        """
-        Creates a signed access token.
+    def encode_jwt_token(self, data: UserInformation) -> str:
 
-        Args:
-            data (dict): The claims to put in the token, e.g. {"sub": user_id}.
-                An "exp" (expiry) claim is added automatically.
+        # Copying the data 
+        data = data.model_copy()
 
-        Returns:
-            str: The encoded JWT.
-        """
+        # Adding the expiry time to the payload
+        data["exp"] = (datetime.now(tz=timezone.utc) + 
+            timedelta(seconds=self.jwt_data.JWT_EXPIRY_SECONDS))
 
-        # Creating a copy without modifying data
-        data = data.copy()
+        # Adding the unique token ID to the payload
+        data["jti"] = str(uuid4())
 
-        # PyJWT rejects tokens whose "sub" isn't a string when decoding, so
-        # convert it here (e.g. an integer user ID)
-        if "sub" in data:
-            data["sub"] = str(data["sub"])
-
-        # Adding the expiry information
-        data['exp'] = datetime.now(timezone.utc) + timedelta(minutes = self.jwt_data.JWT_EXPIRY_TIME)
-
-        # Generating the token
+        # Encoding the payload into a JWT token
         token = jwt.encode(
-            payload = data,
+            payload = data, 
             key = self.jwt_data.JWT_SECRET_KEY,
             algorithm = self.jwt_data.JWT_ALGORITHM
         )
 
-        # Returning the token
-        return token
+        # Formatting token response
+        return TokenResponse(
+            token_type = "Bearer",
+            access_token = token
+        )
 
-    def decode_jwt_token(self, token: str = Depends(oauth2_scheme)) -> dict:
-        """
-        Verifies an access token and returns its claims. Use it as a FastAPI
-        dependency to protect a route.
+    def decode_jwt_token(self, token: str = Depends(oauth2_scheme)) -> UserInformation:
 
-        Args:
-            token (str): The JWT, read from the Authorization header by
-                oauth2_scheme.
+        try: 
 
-        Returns:
-            dict: The token's claims, e.g. {"sub": "7", "exp": 1764300000}.
-
-        Raises:
-            TokenExpired: If the token's expiry time has passed.
-            InvalidToken: If the token is malformed or its signature is invalid.
-        """
-
-        try:
-
-            # Decoding the token; this also checks the signature and expiry
-            data = jwt.decode(
-                token,
-                key = self.jwt_data.JWT_SECRET_KEY,
-                algorithms = [self.jwt_data.JWT_ALGORITHM]
-            )
-
-        except jwt.ExpiredSignatureError:
-
-            # Raising exception for an expired token. Must come before
-            # PyJWTError, which it is a subclass of
-            raise TokenExpired()
-
-        except jwt.PyJWTError:
-
-            # Raising exception for any other invalid token
-            raise InvalidToken()
-
-        # Returning the token's claims
-        return data
+            # Checking if the token is valid and decoding it
+            if 

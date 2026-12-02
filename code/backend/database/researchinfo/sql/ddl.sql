@@ -230,4 +230,9 @@ CREATE TABLE DataChangeLog (
 )   COMMENT = "Feature: Logs | Logs all of the changes to data. 
                Including being added or deleted. Redacted accordingly.";
 
+CREATE TABLE InvalidatedTokens (
+    invalidatedtoken_id INT AUTO_INCREMENT PRIMARY KEY, COMMENT
+    token TEXT
+) COMMENT = "Feature: Auth | Collects the invalidated tokens";
+
 -- TODO {@stridefox}: Think about adding a separate table for support tickets. 

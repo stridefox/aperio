@@ -13,6 +13,7 @@ class AuthService:
 
     def login(credentials: Annotated[OAuth2PasswordRequestForm, Depends()]):
         pass
+        
 
     def logout(token: str):
         pass
