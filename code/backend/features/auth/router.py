@@ -19,9 +19,6 @@ auth_router = APIRouter(prefix = "/auth", tags = ["Authentication"])
 # Creating a logger for the application 
 auth_logger = Logger("auth_logger").initialize_logger()
 
-
-
-
 @auth_router.post("/login")
 def login(credentials: Annotated[OAuth2PasswordRequestForm, Depends()]):
 
