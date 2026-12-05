@@ -69,7 +69,7 @@ CREATE TABLE Users (
         "Human", 
         "AI Agent"
     ) DEFAULT "Human",
-    is_active BOOLEAN DEFAULT TRUE,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
     role_id INT NOT NULL, 
     FOREIGN KEY (role_id)
         REFERENCES Roles(role_id)

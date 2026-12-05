@@ -16,3 +16,7 @@ venv/
 Thumbs.db
 
 /code/backend/logs
+
+# Node / frontend
+node_modules/
+dist/
