@@ -295,7 +295,7 @@ CREATE TABLE IF NOT EXISTS QueryLog (
         "UPDATE", 
         "DELETE", 
         "SELECT",
-        "ROLLBACK", 
+        "ROLLBACK",
         "INSERT"
     ),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, 
@@ -327,7 +327,7 @@ CREATE TABLE IF NOT EXISTS DataChangeLog (
 
 CREATE TABLE IF NOT EXISTS InvalidatedTokens (
     invalidatedtoken_id INT AUTO_INCREMENT PRIMARY KEY,
-    token TEXT
+    token TEXT UNIQUE
 ) COMMENT = "Feature: Auth | Collects the invalidated tokens";
 
 SET FOREIGN_KEY_CHECKS = 1;
