@@ -93,26 +93,54 @@ class AuthService:
             )
         ).to_json_response()
 
-    def refresh(self, token: str, db: Connection, request_id: str):
+    def _new_token_issued_response(
+        self,
+        old_token: str,
+        renewed_token: TokenResponse,
+        db: Connection,
+        request_id: str
+    ):
+        # Formatting and executing the query to invalidate the old token
+        query = self.auth_query.INVALIDATE_TOKEN.format(token=old_token)
+        self.queryagent.execute_query(db, query)
 
-        # Renewing the token
-        renewed_token = self.jwt_manager.renew_jwt_token(token, db, request_id)
-
-        # If a new token was issued, invalidate the old token
-        if renewed_token.access_token != token:
-            query = self.auth_query.INVALIDATE_TOKEN.format(token=token)
-            self.queryagent.execute_query(db, query)
-
-        # Return the refreshed token
+        # Returning the newly issued token response
         return ResponseModel(
             server_status_code = status.HTTP_200_OK,
             request_id = request_id,
             api_data = APIResponse(
                 api_status_code = 20000,
-                api_status_message = "Token refreshed successfully",
+                api_status_message = "Token expired. New token issued successfully",
                 data = renewed_token
             )
         ).to_json_response()
+
+    def _valid_token_retained_response(
+        self,
+        retained_token: TokenResponse,
+        request_id: str
+    ):
+        # Returning the existing valid token response
+        return ResponseModel(
+            server_status_code = status.HTTP_200_OK,
+            request_id = request_id,
+            api_data = APIResponse(
+                api_status_code = 20000,
+                api_status_message = "Token is still valid",
+                data = retained_token
+            )
+        ).to_json_response()
+
+    def refresh(self, token: str, db: Connection, request_id: str):
+
+        # Renewing the token
+        renewed_token = self.jwt_manager.renew_jwt_token(token, db, request_id)
+
+        # Checking if a new token was issued or the old token still has time left
+        if renewed_token.access_token != token:
+            return self._new_token_issued_response(token, renewed_token, db, request_id)
+        else:
+            return self._valid_token_retained_response(renewed_token, request_id)
 
     def check_invalid_token(self, token: str, db: Connection):
 
