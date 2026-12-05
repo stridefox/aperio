@@ -4,9 +4,6 @@
 Provides the queries to be used to query for auth operations.
 """
 
-# Importing the necessary modules
-
-
 class AuthQuery: 
     VALIDATE_USER = """
     SELECT 

@@ -12,6 +12,7 @@ from pymysql.connections import Connection
 from core.exceptions import APIException
 from core.security import PasswordManager, JWTManager
 from core.response_model import ResponseModel, APIResponse
+from core.logging import Logger
 from database.query_executor import QueryExecutor
 from features.auth.query import AuthQuery
 from features.auth.schema.input import UserInformation
@@ -22,9 +23,11 @@ class AuthService:
     auth_query = AuthQuery()
     password_manager = PasswordManager()
     jwt_manager = JWTManager()
+    auth_service_logger = Logger("auth_service_logger").initialize_logger()
 
     def successful_login_response(self, query, request_id: str):
-        
+        self.auth_service_logger.info("Login successful [{}]".format(request_id))
+
         # Getting the necessary data to generate the access token
         user_data = UserInformation(
             username = query.get("username"),
@@ -47,6 +50,7 @@ class AuthService:
         ).to_json_response()
 
     def login(self, username: str, password: str, db: Connection, request_id: str):
+        self.auth_service_logger.info("Login request received for user: {} [{}]".format(username,request_id))
 
         # Formatting the query
         query = self.auth_query.VALIDATE_USER.format(username=username)
@@ -61,6 +65,7 @@ class AuthService:
                 return self.successful_login_response(query, request_id)
 
             else: 
+                self.auth_service_logger.warning("User account is inactive [{}]".format(request_id))
                 raise APIException(
                     request_id = request_id,
                     api_status_code = 40300,
@@ -68,6 +73,7 @@ class AuthService:
                 )
             
         else:
+            self.auth_service_logger.warning("Invalid username or password [{}]".format(request_id))
             raise APIException(
                 request_id = request_id,
                 api_status_code = 40100,
@@ -76,6 +82,7 @@ class AuthService:
         
 
     def logout(self, token: str, db: Connection, request_id: str):
+        self.auth_service_logger.info("Logout request received [{}]".format(request_id))
         
         # Formatting the query
         query = self.auth_query.INVALIDATE_TOKEN.format(token=token)
@@ -100,6 +107,8 @@ class AuthService:
         db: Connection,
         request_id: str
     ):
+        self.auth_service_logger.info("Invalidating old token and issuing new one. [{}]".format(request_id))
+       
         # Formatting and executing the query to invalidate the old token
         query = self.auth_query.INVALIDATE_TOKEN.format(token=old_token)
         self.queryagent.execute_query(db, query)
@@ -120,6 +129,8 @@ class AuthService:
         retained_token: TokenResponse,
         request_id: str
     ):
+        self.auth_service_logger.info("Token is still valid. Retaining the same token. [{}]".format(request_id))
+       
         # Returning the existing valid token response
         return ResponseModel(
             server_status_code = status.HTTP_200_OK,
@@ -132,7 +143,8 @@ class AuthService:
         ).to_json_response()
 
     def refresh(self, token: str, db: Connection, request_id: str):
-
+        self.auth_service_logger.info("Refreshing token. [{}]".format(request_id))
+        
         # Renewing the token
         renewed_token = self.jwt_manager.renew_jwt_token(token, db, request_id)
 
@@ -143,6 +155,7 @@ class AuthService:
             return self._valid_token_retained_response(renewed_token, request_id)
 
     def check_invalid_token(self, token: str, db: Connection):
+        self.auth_service_logger.info("Checking if token is invalid. [{}]".format(token))
 
         # Formatting the query
         query = self.auth_query.CHECK_INVALID.format(token=token)

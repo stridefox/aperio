@@ -46,7 +46,7 @@ def login(
     request_id: req_id,
 ):
     auth_logger.info(
-        "[{}] Login request received for user: {}".format(request_id, credentials.username)
+        "POST /auth/login [{}] - Login request received for user: {}".format(request_id, credentials.username)
     )
 
     # Calling the service layer to validate the credentials 
@@ -65,7 +65,7 @@ def logout(
     request_id: req_id,
 ):
     auth_logger.info(
-        "[{}] Logout request received from user: {}".format(request_id, user.username)
+        "POST /auth/logout [{}] - Logout request received".format(request_id)
     )
     
     # Calling the service layer to invalidate the token
@@ -82,7 +82,7 @@ def refresh(
     request_id: req_id,
 ):
     auth_logger.info(
-        "[{}] Token refresh request received".format(request_id)
+        "POST /auth/refresh [{}] - Token refresh request received".format(request_id)
     )
 
     # Calling the service layer to refresh the token
