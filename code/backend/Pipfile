@@ -8,6 +8,9 @@ fastapi = {extras = ["standard"], version = "*"}
 mysql-connector-python = "*"
 pyjwt = "*"
 pwdlib = {extras = ["argon2"], version = "*"}
+coolname = "==4.2.0"
+dbutils = "==3.1.2"
+pymysql = "==1.2.3"
 
 [dev-packages]
 

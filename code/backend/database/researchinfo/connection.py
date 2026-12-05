@@ -6,8 +6,9 @@ Provides the connection to the database
 
 # Importing the necessary modules
 from collections.abc import Generator
+from dbutils.pooled_db import PooledDB
 from fastapi import Depends
-from pymysql import connect
+import pymysql
 from pymysql.connections import Connection
 from typing import Annotated
 
@@ -16,41 +17,49 @@ from core.config import DatabaseConnectionSettings
 from core.logging import Logger
 
 # Creating a logger instance for this module
-logger = Logger("relational_database_connection").get_logger()
+logger = Logger("relational_database_connection").initialize_logger()
 
 class RelationalDatabaseConnection:
     """
-    Provides the connection to the relational database using the settings from
-    DatabaseConnectionSettings.
+    Provides a pooled connection to the relational database using the settings
+    from DatabaseConnectionSettings.
     """
     db_settings = DatabaseConnectionSettings()
+    pool = PooledDB(
+        creator=pymysql,
+        maxconnections=10,
+        mincached=0,
+        maxcached=5,
+        blocking=True,
+        host=db_settings.DB_HOST,
+        port=db_settings.DB_PORT,
+        user=db_settings.DB_USER,
+        password=db_settings.DB_PASSWORD,
+        database=db_settings.DB_NAME,
+        charset='utf8mb4', 
+        autocommit=True
+    )
 
-    def setup_connection(self):
+    @classmethod
+    def setup_connection(cls) -> Connection:
         """
-        Sets up the connection to the database using the settings from
-        DatabaseConnectionSettings.
+        Borrows a connection from the database connection pool.
         
         Returns:
-            pymysql.connections.Connection: A connection object to the database.
+            pymysql.connections.Connection: A pooled connection object to the database.
         """
-        return connect(
-            host=self.db_settings.DB_HOST,
-            port=self.db_settings.DB_PORT,
-            user=self.db_settings.DB_USER,
-            password=self.db_settings.DB_PASSWORD,
-            database=self.db_settings.DB_NAME,
-            charset='utf8mb4'
-        )
+        return cls.pool.connection()
 
-    def get_connection(self) -> Generator[Connection, None, None]:
+    @staticmethod
+    def get_connection() -> Generator[Connection, None, None]:
         """
-        Retrieves a connection to the database.
+        Retrieves a connection from the database pool and returns it when done.
 
         Returns:
             pymysql.connections.Connection: A connection object to the database.
         """
-        logger.info("Fetching database connection...")
-        connection_info = self.setup_connection()
+        logger.info("Fetching database connection from pool...")
+        connection_info = RelationalDatabaseConnection.setup_connection()
 
         try: 
             yield connection_info
@@ -60,7 +69,7 @@ class RelationalDatabaseConnection:
             raise e
 
         finally:
-            logger.info("Closing database connection...")
+            logger.info("Returning database connection to pool...")
             connection_info.close()
 
     db_connection = Annotated[Connection, Depends(get_connection)]
