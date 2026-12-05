@@ -5,6 +5,10 @@ USE aperio_research_catalog;
 
 DELIMITER $$
 
+-- Both triggers call validate_pii_policy, which SIGNALs if the policy already exists
+-- (pii_policy_exists) and otherwise allows the row only if its handler procedure
+-- exists (pii_handler_exists).
+
 CREATE TRIGGER pii_policies_before_insert
 BEFORE INSERT ON PIIPolicies
 FOR EACH ROW
