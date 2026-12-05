@@ -1,15 +1,46 @@
-CREATE DATABASE aperio_research_catalog;
+CREATE DATABASE IF NOT EXISTS aperio_research_catalog;
 
 USE aperio_research_catalog;
+SET FOREIGN_KEY_CHECKS = 0;
 
-CREATE TABLE Roles (
+-- TODO: Revisit users/roles because of ordering issues, SET FOREIGN_KEY_CHECKS = 0; is a temporary solution to the ordering issue
+-- Can we use DATETIME instead of TIMESTAMP? Would that be better?
+CREATE TABLE IF NOT EXISTS Users (
+    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(30) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL, 
+    email VARCHAR(50) NOT NULL UNIQUE,
+    first_name VARCHAR(30) NOT NULL, 
+    last_name VARCHAR(30) NOT NULL,
+    user_type ENUM(
+        "Human", 
+        "AI Agent"
+    ) NOT NULL DEFAULT "Human",
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    role_id INT NOT NULL, 
+    FOREIGN KEY (role_id)
+        REFERENCES Roles(role_id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_by INT,
+    updated_by INT,
+    updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP, 
+    FOREIGN KEY (created_by)
+        REFERENCES Users(user_id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (updated_by)
+        REFERENCES Users(user_id)
+        ON DELETE RESTRICT ON UPDATE CASCADE
+) COMMENT = "Feature: User Management | Stores the credentials of individual users.";
+
+CREATE TABLE IF NOT EXISTS Roles (
     role_id INT AUTO_INCREMENT PRIMARY KEY, 
     role_title VARCHAR(30) NOT NULL UNIQUE, 
     role_description TEXT NOT NULL,
-    is_critical BOOLEAN DEFAULT FALSE, 
+    is_critical BOOLEAN NOT NULL DEFAULT FALSE, 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, 
-    created_by INT NOT NULL,
-    update_at TIMESTAMP, 
+    created_by INT,
+    updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP, 
     updated_by INT,
     FOREIGN KEY (created_by)
         REFERENCES Users(user_id)
@@ -19,14 +50,14 @@ CREATE TABLE Roles (
         ON DELETE RESTRICT ON UPDATE CASCADE
 ) COMMENT = "Feature: Role Management | Stores the information for different roles.";
 
-CREATE TABLE Permissions (
+CREATE TABLE IF NOT EXISTS Permissions (
     permission_id INT AUTO_INCREMENT PRIMARY KEY, 
     permission_name VARCHAR(30) NOT NULL UNIQUE,
     permission_description TEXT NOT NULL,
-    is_critical BOOLEAN DEFAULT FALSE,
+    is_critical BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, 
     created_by INT NOT NULL,
-    updated_at TIMESTAMP,
+    updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
     updated_by INT,
     FOREIGN KEY (created_by)
         REFERENCES Users(user_id)
@@ -36,13 +67,13 @@ CREATE TABLE Permissions (
         ON DELETE RESTRICT ON UPDATE CASCADE 
 ) COMMENT = "Feature: Permission Management | Stores the permissions of the platform.";
 
-CREATE TABLE RolesToPermissions (
+CREATE TABLE IF NOT EXISTS RolesToPermissions (
     role_id INT NOT NULL, 
     permission_id INT NOT NULL,
     created_by INT NOT NULL, 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_by INT,
-    updated_at TIMESTAMP,
+    updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (role_id) 
         REFERENCES Roles(role_id) 
         ON UPDATE CASCADE ON DELETE CASCADE,
@@ -58,35 +89,7 @@ CREATE TABLE RolesToPermissions (
     PRIMARY KEY (role_id, permission_id)
 ) COMMENT ="Feature: Role Management | Manages different permissions of a role.";
 
-CREATE TABLE Users (
-    user_id INT AUTO_INCREMENT PRIMARY KEY,
-    username VARCHAR(30) NOT NULL UNIQUE,
-    password VARCHAR(60) NOT NULL, 
-    email VARCHAR(50) NOT NULL UNIQUE,
-    first_name VARCHAR(30) NOT NULL, 
-    last_name VARCHAR(30) NOT NULL,
-    user_type ENUM(
-        "Human", 
-        "AI Agent"
-    ) DEFAULT "Human",
-    is_active BOOLEAN NOT NULL DEFAULT TRUE,
-    role_id INT NOT NULL, 
-    FOREIGN KEY (role_id)
-        REFERENCES Roles(role_id)
-        ON UPDATE CASCADE ON DELETE RESTRICT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    created_by INT,
-    updated_by INT,
-    updated_at TIMESTAMP, 
-    FOREIGN KEY (created_by)
-        REFERENCES Users(user_id)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
-    FOREIGN KEY (updated_by)
-        REFERENCES Users(user_id)
-        ON DELETE RESTRICT ON UPDATE CASCADE
-) COMMENT = "Feature: User Management | Stores the credentials of individual users.";
-
-CREATE TABLE Research (
+CREATE TABLE IF NOT EXISTS Research (
     research_id INT PRIMARY KEY AUTO_INCREMENT,
     started_on TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     expected_end_time TIMESTAMP NOT NULL,
@@ -97,7 +100,7 @@ CREATE TABLE Research (
     created_by INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_by INT,
-    updated_at TIMESTAMP,
+    updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
     description TEXT,
     FOREIGN KEY (started_by)
         REFERENCES Users(user_id)
@@ -110,13 +113,13 @@ CREATE TABLE Research (
         ON UPDATE CASCADE ON DELETE RESTRICT
 ) COMMENT = "Feature: Research | Provides information on a research project";
 
-CREATE TABLE UserToResearch (
+CREATE TABLE IF NOT EXISTS UserToResearch (
     user_id INT NOT NULL, 
     research_id INT NOT NULL,
     created_by INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_by INT,
-    updated_at TIMESTAMP,
+    updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -129,10 +132,11 @@ CREATE TABLE UserToResearch (
     FOREIGN KEY (updated_by)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
+    PRIMARY KEY (user_id, research_id)
 ) COMMENT = "Feature: Research | Provides information on the users involved in a research project";
 
-CREATE TABLE Deliverables (
-    deliverable_id int NOT NULL UNIQUE,
+CREATE TABLE IF NOT EXISTS Deliverables (
+    deliverable_id INT AUTO_INCREMENT PRIMARY KEY,
     original_due TIMESTAMP,
     started_on TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     completion_date TIMESTAMP,
@@ -149,7 +153,7 @@ CREATE TABLE Deliverables (
     created_by INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_by INT,
-    updated_at TIMESTAMP,
+    updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (created_by)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -158,26 +162,21 @@ CREATE TABLE Deliverables (
         ON DELETE RESTRICT ON UPDATE CASCADE,
     FOREIGN KEY (research_id) 
         REFERENCES Research(research_id)
-        ON DELETE CASCADE ON UPDATE CASCADE,
-    PRIMARY KEY (research_id, deliverable_id)
+        ON DELETE CASCADE ON UPDATE CASCADE
 ) COMMENT = "Feature: Research | Provides a set of deliverables for a research project.";
 
-CREATE TABLE TaskAssignment (
+CREATE TABLE IF NOT EXISTS TaskAssignment (
     user_id INT NOT NULL,
     deliverable_id INT NOT NULL,
-    research_id INT NOT NULL,
     created_by INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_by INT,
-    updated_at TIMESTAMP,
+    updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
     FOREIGN KEY (deliverable_id) 
         REFERENCES Deliverables(deliverable_id)
-        ON DELETE CASCADE ON UPDATE CASCADE,
-    FOREIGN KEY (research_id)
-        REFERENCES Research(research_id)
         ON DELETE CASCADE ON UPDATE CASCADE,
     FOREIGN KEY (created_by)
         REFERENCES Users(user_id)
@@ -185,24 +184,21 @@ CREATE TABLE TaskAssignment (
     FOREIGN KEY (updated_by)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
-    PRIMARY KEY (user_id, deliverable_id, research_id)
+    PRIMARY KEY (user_id, deliverable_id)
 ) COMMENT = "Feature: Research | Provides information on research tasks assigned to users";
 
-CREATE TABLE Literature (
-    doi VARCHAR(30) PRIMARY KEY, -- possibly create gen/spec to use ISBN as key in future
+-- TODO: Create linking table for deliverables and literatures (?)
+CREATE TABLE IF NOT EXISTS Literature (
+    doi VARCHAR(255) PRIMARY KEY, -- possibly create gen/spec to use ISBN as key in future
     title VARCHAR(64),
     source TEXT,
     deliverable_id INT NOT NULL,
-    research_id INT NOT NULL,
-    FOREIGN KEY (deliverable_id) 
+    FOREIGN KEY (deliverable_id)
         REFERENCES Deliverables(deliverable_id)
-        ON UPDATE CASCADE ON DELETE CASCADE,
-    FOREIGN KEY (research_id)
-        REFERENCES Deliverables(research_id)
         ON UPDATE CASCADE ON DELETE CASCADE
 ) COMMENT = "Feature: Research | Provides the collection of literatures used for a research task.";
 
-CREATE TABLE Authors (
+CREATE TABLE IF NOT EXISTS Authors (
     author_id INT PRIMARY KEY AUTO_INCREMENT,
     first_name VARCHAR(64),
     last_name VARCHAR(64),
@@ -212,19 +208,19 @@ CREATE TABLE Authors (
     created_by INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_by INT,
-    updated_at TIMESTAMP,
+    updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (created_by)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
     FOREIGN KEY (updated_by)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT check_active_year CHECK (active_since >= 1900 AND active_since <= YEAR(CURDATE()))
+    CONSTRAINT check_active_year CHECK (active_since >= 1900) -- TODO: put upper year check in author insert trigger
 ) COMMENT = "Features: Research | Provides the author information for each literature.";
 
-CREATE TABLE Attribution (
+CREATE TABLE IF NOT EXISTS Attribution (
     author_id INT NOT NULL,
-    author_doi VARCHAR(30) NOT NULL,
+    author_doi VARCHAR(255) NOT NULL,
     FOREIGN KEY (author_id)
         REFERENCES Authors(author_id)
         ON UPDATE CASCADE ON DELETE CASCADE,
@@ -232,9 +228,9 @@ CREATE TABLE Attribution (
         REFERENCES Literature(doi)
         ON UPDATE CASCADE ON DELETE CASCADE, 
     PRIMARY KEY (author_id, author_doi)
-) COMMENT = "Features: Research | Maps a resercher and their work.";
+) COMMENT = "Features: Research | Maps a researcher and their work.";
 
-CREATE TABLE ExperimentDetails (
+CREATE TABLE IF NOT EXISTS ExperimentDetails (
     experiment_id INT AUTO_INCREMENT,
     research_id INT NOT NULL,
     experiment_title VARCHAR(45),
@@ -243,7 +239,7 @@ CREATE TABLE ExperimentDetails (
     created_by INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_by INT,
-    updated_at TIMESTAMP,
+    updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (created_by)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -257,44 +253,41 @@ CREATE TABLE ExperimentDetails (
 ) COMMENT = "Feature: Research | Provides information on experiment conducted
              for a research.";
 
-CREATE TABLE ExperimentResults (
+CREATE TABLE IF NOT EXISTS ExperimentResults (
     result_id INT AUTO_INCREMENT,
     experiment_id INT NOT NULL,
     research_id INT NOT NULL,
     result_value DECIMAL(10, 2), 
     result_value_unit VARCHAR(10),
     result_desc TEXT,
-    FOREIGN KEY (research_id)
-        REFERENCES Research(research_id)
-        ON DELETE CASCADE ON UPDATE CASCADE,
-    FOREIGN KEY (experiment_id)
-        REFERENCES ExperimentDetails(experiment_id)
+    FOREIGN KEY (experiment_id, research_id) 
+        REFERENCES ExperimentDetails(experiment_id, research_id)
         ON DELETE CASCADE ON UPDATE CASCADE,  
     PRIMARY KEY (result_id, research_id, experiment_id)
 ) COMMENT = "Feature: Research | Provides the result of each experiment run";
 
 
-CREATE TABLE PIIPolicies (
+CREATE TABLE IF NOT EXISTS PIIPolicies (
     policy_id INT PRIMARY KEY AUTO_INCREMENT,
     policy_title VARCHAR(64),
     policy_description TEXT,
     created_by INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_by INT,
-    updated_at TIMESTAMP,
+    updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
     procedure_name VARCHAR(64),
     FOREIGN KEY (created_by)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
     FOREIGN KEY (updated_by)
         REFERENCES Users(user_id)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
+        ON DELETE RESTRICT ON UPDATE CASCADE
 ) COMMENT = "Feature: Logs | Policies to handle PII. 
-            The policy_desciption contains what the system uses to
+            The policy_description contains what the system uses to
             recognize a PII to be redacted or tokenized. The procedure_name
             is a handler procedure for the policy.";
 
-CREATE TABLE QueryLog (
+CREATE TABLE IF NOT EXISTS QueryLog (
     query_id INT PRIMARY KEY AUTO_INCREMENT,
     query_text TEXT,
     query_type ENUM (
@@ -311,10 +304,10 @@ CREATE TABLE QueryLog (
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE
 ) COMMENT = "Feature: Logs | Each query and transaction close is 
-             is logged into the system, and redacted accordingly.";
+             logged into the system, and redacted accordingly.";
 
 
-CREATE TABLE DataChangeLog (
+CREATE TABLE IF NOT EXISTS DataChangeLog (
     old_data TEXT,
     updated_data TEXT,
     query_id INT NOT NULL,
@@ -325,22 +318,17 @@ CREATE TABLE DataChangeLog (
     FOREIGN KEY (query_id)
         REFERENCES QueryLog(query_id)
         ON UPDATE CASCADE ON DELETE RESTRICT, 
-    FOREIGN KEY (experiment_id)
-        REFERENCES ExperimentDetails(experiment_id)
-        ON DELETE CASCADE ON UPDATE CASCADE, 
-    FOREIGN KEY (research_id)
-        REFERENCES Research(research_id)
-        ON DELETE CASCADE ON UPDATE CASCADE, 
-    FOREIGN KEY (result_id)
-        REFERENCES ExperimentResults(result_id)
+    FOREIGN KEY (result_id, research_id, experiment_id)
+        REFERENCES ExperimentResults(result_id, research_id, experiment_id)
         ON DELETE CASCADE ON UPDATE CASCADE, 
     PRIMARY KEY (query_id, result_id, experiment_id, research_id)
 )   COMMENT = "Feature: Logs | Logs all of the changes to data. 
                Including being added or deleted. Redacted accordingly.";
 
-CREATE TABLE InvalidatedTokens (
-    invalidatedtoken_id INT AUTO_INCREMENT PRIMARY KEY, 
+CREATE TABLE IF NOT EXISTS InvalidatedTokens (
+    invalidatedtoken_id INT AUTO_INCREMENT PRIMARY KEY,
     token TEXT UNIQUE
 ) COMMENT = "Feature: Auth | Collects the invalidated tokens";
 
+SET FOREIGN_KEY_CHECKS = 1;
 -- TODO {@stridefox}: Think about adding a separate table for support tickets. 
