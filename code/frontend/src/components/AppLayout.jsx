@@ -23,6 +23,7 @@ import MenuIcon from '@mui/icons-material/Menu'
 import { useAuth } from '../auth/AuthContext'
 import { ROLE_LABELS } from '../auth/roles'
 import { pagesFor, sectionsFor } from '../navigation'
+import Logo from './Logo'
 
 const DRAWER_WIDTH = 240
 
@@ -72,8 +73,9 @@ export default function AppLayout() {
             variant="h6"
             component={Link}
             to="/"
-            sx={{ flexGrow: 1, color: 'inherit', textDecoration: 'none' }}
+            sx={{ flexGrow: 1, color: 'inherit', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 1.25 }}
           >
+            <Logo size={34} />
             Aperio
           </Typography>
           {user?.username && (

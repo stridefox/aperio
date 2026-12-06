@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Alert, Box, Button, Paper, TextField, Typography } from '@mui/material'
 import { ApiCode, getErrorCode, getErrorMessage } from '../api/client'
 import { SessionEndReason, useAuth } from '../auth/AuthContext'
+import Logo from '../components/Logo'
 
 const SESSION_END_MESSAGES = {
   [SessionEndReason.EXPIRED]: 'Your session expired. Please log in again.',
@@ -60,7 +61,8 @@ export default function LoginPage() {
       }}
     >
       <Paper elevation={3} sx={{ p: 4, width: '100%', maxWidth: 400 }}>
-        <Typography variant="h4" component="h1" gutterBottom>
+        <Typography variant="h4" component="h1" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Logo size={48} />
           Aperio
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>

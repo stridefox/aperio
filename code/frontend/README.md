@@ -172,6 +172,7 @@ src/
     RequireRole.jsx      Redirects to the main menu when the role can't see a page
   components/
     AppLayout.jsx        Top bar and side menu shared by every logged-in page
+    Logo.jsx             The Aperio logo (open door); public/favicon.svg is its favicon version
   pages/                 Login, main menu, placeholder and not-found pages
   theme.js               The app's MUI theme (neo-brutalist)
 ```
