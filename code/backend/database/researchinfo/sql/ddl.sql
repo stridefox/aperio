@@ -139,12 +139,12 @@ CREATE TABLE IF NOT EXISTS UserToResearch (
     PRIMARY KEY (user_id, research_id)
 ) COMMENT = "Feature: Research | Provides information on the users involved in a research project";
 
-CREATE TABLE IF NOT EXISTS Deliverables (
-    deliverable_id INT AUTO_INCREMENT PRIMARY KEY,
-    original_due TIMESTAMP,
+CREATE TABLE Deliverables (
+    deliverable_id int NOT NULL UNIQUE,
+    original_due TIMESTAMP NOT NULL,
     started_on TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     completion_date TIMESTAMP,
-    title VARCHAR(64),
+    title VARCHAR(64) NOT NULL,
     deliverable_desc TEXT,
     completion_status enum(
         "Complete",
@@ -208,7 +208,7 @@ CREATE TABLE IF NOT EXISTS Authors (
     last_name VARCHAR(64),
     profession VARCHAR(64),
     active_since INT,
-    reference TEXT,
+    reference TEXT, 
     created_by INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_by INT,
