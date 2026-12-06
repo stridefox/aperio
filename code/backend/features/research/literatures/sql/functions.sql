@@ -15,7 +15,7 @@ BEGIN
 END$$
 
 -- REGEX value sourced from regex101.com
-CREATE FUNCTION validate_doi(doi varchar(30))
+CREATE FUNCTION validate_doi(doi varchar(255))
 RETURNS BOOLEAN
 DETERMINISTIC NO SQL
 COMMENT "Feature: Research | Validate doi against REGEX for Literature."

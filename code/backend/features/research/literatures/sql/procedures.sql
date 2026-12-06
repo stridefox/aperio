@@ -11,7 +11,7 @@ DELIMITER $$
 -- 2b) if not exists, prompt user for author information and add new author to Authors table
 -- MUST BE CALLED FROM APPLICATION AS LIT TRIGGER DOES NOT HAVE AUTHOR INFO
 
-CREATE PROCEDURE handle_attribution(IN literature_id INT, IN author_first_name VARCHAR(64), IN author_last_name VARCHAR(64), IN author_profession VARCHAR(64))
+CREATE PROCEDURE handle_attribution(IN literature_id VARCHAR(255), IN author_first_name VARCHAR(64), IN author_last_name VARCHAR(64), IN author_profession VARCHAR(64))
 COMMENT "Feature: Research | Handle attribution for a literature entry."
 BEGIN
 DECLARE author_id INT;
@@ -30,7 +30,7 @@ ELSE
 END IF;
 
 
-    INSERT INTO ATTRIBUTION (literature_id, author_id);
+    INSERT INTO ATTRIBUTION (literature_doi, author_id) VALUES (literature_id, author_id);
 END$$
 
 

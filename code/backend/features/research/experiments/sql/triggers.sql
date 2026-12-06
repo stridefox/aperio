@@ -8,7 +8,7 @@ BEFORE INSERT ON ExperimentDetails
 FOR EACH ROW
 BEGIN
     SET NEW.created_by = CURRENT_USER();
-    SET NEW.updated_on = CURRENT_TIMESTAMP;
+    SET NEW.updated_at = CURRENT_TIMESTAMP;
     SET NEW.updated_by = CURRENT_USER();
     IF (validate_title(NEW.experiment_title) = FALSE) THEN
         SET NEW.experiment_title = CONCAT('[Retitled Experiment] @', CURRENT_TIMESTAMP);
@@ -29,7 +29,7 @@ BEGIN
     IF (validate_title(NEW.experiment_title) = FALSE) THEN
         SET NEW.experiment_title = CONCAT('[Retitled Experiment] @', CURRENT_TIMESTAMP);
     END IF;
-    SET NEW.updated_on = CURRENT_TIMESTAMP;
+    SET NEW.updated_at = CURRENT_TIMESTAMP;
     SET NEW.updated_by = CURRENT_USER();
 END$$
 
@@ -42,7 +42,7 @@ BEGIN
             'INVALID METRIC PROVIDED.';
     END IF;
     SET NEW.created_by = CURRENT_USER();
-    SET NEW.updated_on = CURRENT_TIMESTAMP;
+    SET NEW.updated_at = CURRENT_TIMESTAMP;
     SET NEW.updated_by = CURRENT_USER();
 END$$
 
@@ -54,7 +54,7 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT =
             'INVALID METRIC PROVIDED.';
     END IF;
-    SET NEW.updated_on = CURRENT_TIMESTAMP;
+    SET NEW.updated_at = CURRENT_TIMESTAMP;
     SET NEW.updated_by = CURRENT_USER();
 END$$
 
