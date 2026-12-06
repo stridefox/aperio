@@ -331,7 +331,7 @@ CREATE TABLE IF NOT EXISTS DataChangeLog (
 
 CREATE TABLE IF NOT EXISTS InvalidatedTokens (
     invalidatedtoken_id INT AUTO_INCREMENT PRIMARY KEY,
-    token TEXT UNIQUE, 
+    token VARCHAR(512) UNIQUE, -- TEXT can't be UNIQUE without a prefix length; JWTs here are ~240 chars
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) COMMENT = "Feature: Auth | Collects the invalidated tokens";
 
