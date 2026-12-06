@@ -14,26 +14,23 @@ DELIMITER $$
 CREATE PROCEDURE handle_attribution(IN literature_id INT, IN author_first_name VARCHAR(64), IN author_last_name VARCHAR(64), IN author_profession VARCHAR(64))
 COMMENT "Feature: Research | Handle attribution for a literature entry."
 BEGIN
-
+DECLARE author_id INT;
 IF EXISTS (SELECT 1 FROM AUTHORS WHERE first_name = author_first_name AND last_name = author_last_name AND profession = LOWER(TRIM(author_profession))) THEN
 
     DECLARE existing_author_id INT;
-    SET existing_author_id = (SELECT author_id FROM AUTHORS WHERE first_name = author_first_name AND last_name = author_last_name AND profession = LOWER(TRIM(author_profession)));
-
-    INSERT INTO ATTRIBUTION (literature_id, existing_author_id);
+    SET author_id = (SELECT author_id FROM AUTHORS WHERE first_name = author_first_name AND last_name = author_last_name AND profession = LOWER(TRIM(author_profession)));
 
 ELSE
 
     INSERT INTO AUTHORS (first_name, last_name, profession) VALUES (author_first_name, author_last_name, author_profession);
     DECLARE new_author_id INT;
-    SET new_author_id = LAST_INSERT_ID();
-
-    INSERT INTO ATTRIBUTION (literature_id, new_author_id);
+    SET author_id = LAST_INSERT_ID();
 
 
 END IF;
 
 
+    INSERT INTO ATTRIBUTION (literature_id, author_id);
 END$$
 
 

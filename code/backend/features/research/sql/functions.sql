@@ -4,3 +4,16 @@
 
 
 USE aperio_research_catalog;
+
+DELIMITER $$
+
+CREATE FUNCTION validate_title(title VARCHAR(45))
+RETURNS BOOLEAN
+DETERMINISTIC NO SQL
+COMMENT "Feature: Research | Validate expriment title."
+BEGIN
+-- TODO: Add title validation function as needed
+    RETURN (title IS NOT NULL AND TRIM(title) <> '');
+END$$
+
+DELIMITER ;

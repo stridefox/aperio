@@ -4,9 +4,10 @@
 
 USE aperio_research_catalog;
 
+DELIMITER $$
 
-CREATE NEW PROCEDURE validate_research(
-  IN  title VARCHAR(50)
+CREATE PROCEDURE validate_research(
+  IN  title VARCHAR(50),
   IN start_on TIMESTAMP,
   IN expected_end_on TIMESTAMP, 
   IN actual_end_on TIMESTAMP

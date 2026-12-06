@@ -4,6 +4,7 @@ DELIMITER $$
 
 CREATE TRIGGER author_entry_validate
 BEFORE INSERT ON Authors
+FOR EACH ROW
 BEGIN
     SET NEW.created_on = CURRENT_TIMESTAMP;
     SET NEW.created_by = CURRENT_USER();
@@ -19,6 +20,7 @@ END$$
 
 CREATE TRIGGER author_update_validate
 BEFORE UPDATE ON Authors
+FOR EACH ROW
 BEGIN
     SET NEW.updated_on = CURRENT_TIMESTAMP;
     SET NEW.updated_by = CURRENT_USER();
@@ -33,6 +35,7 @@ END$$
 
 CREATE TRIGGER literature_entry_validate
 BEFORE INSERT ON Literature
+FOR EACH ROW
 BEGIN
     SET NEW.created_on = CURRENT_TIMESTAMP;
     SET NEW.created_by = CURRENT_USER();
@@ -51,6 +54,7 @@ END$$
 
 CREATE TRIGGER literature_update_validate
 BEFORE UPDATE ON Literature
+FOR EACH ROW
 BEGIN
     SET NEW.updated_on = CURRENT_TIMESTAMP;
     SET NEW.updated_by = CURRENT_USER();

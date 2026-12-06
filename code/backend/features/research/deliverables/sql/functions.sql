@@ -18,14 +18,5 @@ BEGIN
 END$$
 
 
-CREATE FUNCTION validate_title(title VARCHAR(45))
-RETURNS BOOLEAN
-DETERMINISTIC NO SQL
-COMMENT "Feature: Research | Validate expriment title."
-BEGIN
--- TODO: Add title validation function as needed
-    RETURN TRUE;
-END$$
-
 
 DELIMITER ;
