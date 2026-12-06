@@ -139,12 +139,12 @@ CREATE TABLE IF NOT EXISTS UserToResearch (
     PRIMARY KEY (user_id, research_id)
 ) COMMENT = "Feature: Research | Provides information on the users involved in a research project";
 
-CREATE TABLE IF NOT EXISTS Deliverables (
-    deliverable_id INT AUTO_INCREMENT PRIMARY KEY,
-    original_due TIMESTAMP,
+CREATE TABLE Deliverables (
+    deliverable_id int NOT NULL UNIQUE,
+    original_due TIMESTAMP NOT NULL,
     started_on TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     completion_date TIMESTAMP,
-    title VARCHAR(64),
+    title VARCHAR(64) NOT NULL,
     deliverable_desc TEXT,
     completion_status enum(
         "Complete",
@@ -208,11 +208,7 @@ CREATE TABLE IF NOT EXISTS Authors (
     last_name VARCHAR(64),
     profession VARCHAR(64),
     active_since INT,
-    reference TEXT,
-    created_by INT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_by INT,
-    updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+    reference TEXT, 
     FOREIGN KEY (created_by)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -224,14 +220,14 @@ CREATE TABLE IF NOT EXISTS Authors (
 
 CREATE TABLE IF NOT EXISTS Attribution (
     author_id INT NOT NULL,
-    author_doi VARCHAR(255) NOT NULL,
+    literature_doi VARCHAR(255) NOT NULL,
     FOREIGN KEY (author_id)
         REFERENCES Authors(author_id)
         ON UPDATE CASCADE ON DELETE CASCADE,
-    FOREIGN KEY (author_doi)
+    FOREIGN KEY (literature_doi)
         REFERENCES Literature(doi)
         ON UPDATE CASCADE ON DELETE CASCADE, 
-    PRIMARY KEY (author_id, author_doi)
+    PRIMARY KEY (author_id, literature_doi)
 ) COMMENT = "Features: Research | Maps a researcher and their work.";
 
 CREATE TABLE IF NOT EXISTS ExperimentDetails (
