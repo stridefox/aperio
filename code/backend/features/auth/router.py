@@ -15,6 +15,7 @@ from core.requesthelper import RequestIDGenerator
 from core.response_model import ResponseModel
 from core.security import JWTManager
 from database.researchinfo.connection import RelationalDatabaseConnection
+from features.auth.interfaces import AuthInterface
 from features.auth.services import AuthService
 from features.auth.schema.input import UserInformation
 from features.auth.schema.response import TokenResponse
@@ -29,7 +30,8 @@ auth_logger = Logger("auth_logger").initialize_logger()
 jwt_manager = JWTManager()
 
 # Setting an auth service instance 
-auth_service = AuthService()
+auth_service: AuthInterface = AuthService()
+assert isinstance(auth_service, AuthInterface)
 
 # Storing the database connection and request ID dependency
 db_conn = RelationalDatabaseConnection().db_connection

@@ -14,16 +14,21 @@ from core.security import PasswordManager, JWTManager
 from core.response_model import ResponseModel, APIResponse
 from core.logging import Logger
 from database.query_executor import QueryExecutor
+from features.auth.interfaces import AuthInterface
 from features.auth.query import AuthQuery
 from features.auth.schema.input import UserInformation
 from features.auth.schema.response import TokenResponse
 
-class AuthService: 
+class AuthService(AuthInterface): 
     queryagent = QueryExecutor()
     auth_query = AuthQuery()
     password_manager = PasswordManager()
     jwt_manager = JWTManager()
     auth_service_logger = Logger("auth_service_logger").initialize_logger()
+
+    @property
+    def purpose(self) -> str:
+        return "Handles user authentication, token invalidation, and token renewal."
 
     def successful_login_response(self, query, request_id: str):
         self.auth_service_logger.info("Login successful [{}]".format(request_id))
@@ -155,7 +160,7 @@ class AuthService:
             return self._valid_token_retained_response(renewed_token, request_id)
 
     def check_invalid_token(self, token: str, db: Connection):
-        self.auth_service_logger.info("Checking if token is invalid. [{}]".format(token))
+        self.auth_service_logger.info("Checking if the token has been invalidated.")
 
         # Formatting the query
         query = self.auth_query.CHECK_INVALID.format(token=token)

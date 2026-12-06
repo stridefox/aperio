@@ -18,8 +18,12 @@ CREATE TABLE IF NOT EXISTS Users (
     ) NOT NULL DEFAULT "Human",
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     role_id INT NOT NULL, 
+    supervisor_id INT,
     FOREIGN KEY (role_id)
         REFERENCES Roles(role_id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    FOREIGN KEY (supervisor_id)
+        REFERENCES Users(user_id)
         ON UPDATE CASCADE ON DELETE RESTRICT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     created_by INT,
@@ -327,8 +331,8 @@ CREATE TABLE IF NOT EXISTS DataChangeLog (
 
 CREATE TABLE IF NOT EXISTS InvalidatedTokens (
     invalidatedtoken_id INT AUTO_INCREMENT PRIMARY KEY,
-    token TEXT UNIQUE
+    token TEXT UNIQUE, 
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) COMMENT = "Feature: Auth | Collects the invalidated tokens";
 
-SET FOREIGN_KEY_CHECKS = 1;
 -- TODO {@stridefox}: Think about adding a separate table for support tickets. 
