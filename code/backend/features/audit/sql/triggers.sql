@@ -28,4 +28,65 @@ BEGIN
     SET NEW.updated_at = CURRENT_TIMESTAMP;
 END$$
 
+CREATE TRIGGER query_log_before_insert
+BEFORE INSERT ON QueryLog
+FOR EACH ROW
+BEGIN
+    DECLARE v_query_text TEXT DEFAULT NEW.query_text;
+    DECLARE v_policy_id INT;
+
+    IF v_query_text IS NULL OR TRIM(v_query_text) = '' THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'A query log entry needs the query text.';
+    END IF;
+
+    SET NEW.query_type = COALESCE(NEW.query_type, infer_query_type(v_query_text));
+    CALL apply_pii_policies(v_query_text, v_policy_id);
+    SET NEW.query_text = v_query_text;
+    SET NEW.created_at = CURRENT_TIMESTAMP;
+END$$
+
+CREATE TRIGGER query_log_before_update
+BEFORE UPDATE ON QueryLog
+FOR EACH ROW
+BEGIN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'QueryLog is append-only: entries cannot be changed.';
+END$$
+
+CREATE TRIGGER query_log_before_delete
+BEFORE DELETE ON QueryLog
+FOR EACH ROW
+BEGIN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'QueryLog is append-only: entries cannot be deleted.';
+END$$
+
+CREATE TRIGGER data_change_log_before_insert
+BEFORE INSERT ON DataChangeLog
+FOR EACH ROW
+BEGIN
+    DECLARE v_old_data TEXT DEFAULT NEW.old_data;
+    DECLARE v_updated_data TEXT DEFAULT NEW.updated_data;
+    DECLARE v_old_policy_id INT;
+    DECLARE v_updated_policy_id INT;
+
+    CALL apply_pii_policies(v_old_data, v_old_policy_id);
+    CALL apply_pii_policies(v_updated_data, v_updated_policy_id);
+    SET NEW.old_data = v_old_data;
+    SET NEW.updated_data = v_updated_data;
+    SET NEW.relevant_pii = COALESCE(v_updated_policy_id, v_old_policy_id);
+END$$
+
+CREATE TRIGGER data_change_log_before_update
+BEFORE UPDATE ON DataChangeLog
+FOR EACH ROW
+BEGIN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'DataChangeLog is append-only: entries cannot be changed.';
+END$$
+
+CREATE TRIGGER data_change_log_before_delete
+BEFORE DELETE ON DataChangeLog
+FOR EACH ROW
+BEGIN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'DataChangeLog is append-only: entries cannot be deleted.';
+END$$
+
 DELIMITER ;
