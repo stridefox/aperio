@@ -208,7 +208,7 @@ CREATE TABLE Authors (
     last_name VARCHAR(64),
     profession VARCHAR(64),
     active_since INT,
-    reference TEXT,
+    reference TEXT, -- What is this?
     created_by INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_by INT,
