@@ -258,7 +258,7 @@ CREATE TABLE IF NOT EXISTS ExperimentResults (
     experiment_id INT NOT NULL,
     research_id INT NOT NULL,
     result_value DECIMAL(10, 2), 
-    result_value_unit VARCHAR(10),
+    metric VARCHAR(10),
     result_desc TEXT,
     FOREIGN KEY (experiment_id, research_id) 
         REFERENCES ExperimentDetails(experiment_id, research_id)
