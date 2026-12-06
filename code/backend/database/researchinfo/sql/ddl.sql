@@ -133,10 +133,10 @@ CREATE TABLE UserToResearch (
 
 CREATE TABLE Deliverables (
     deliverable_id int NOT NULL UNIQUE,
-    original_due TIMESTAMP,
+    original_due TIMESTAMP NOT NULL,
     started_on TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     completion_date TIMESTAMP,
-    title VARCHAR(64),
+    title VARCHAR(64) NOT NULL,
     deliverable_desc TEXT,
     completion_status enum(
         "Complete",
