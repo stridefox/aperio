@@ -1,9 +1,5 @@
-/**
- * The Aperio logo: a door swung open on a spark of light ("aperio" is Latin for
- * "I open"). Drawn with a hard offset shadow to match the neo-brutalist theme.
- * Decorative by default, since it always sits next to the word "Aperio".
- * The favicon (public/favicon.svg) is a simplified version without the shadow.
- */
+// Hidden from screen readers unless given a title: it always sits next to the word "Aperio".
+// public/favicon.svg is the same mark without the shadow.
 export default function Logo({ size = 32, title }) {
   const a11y = title ? { role: 'img', 'aria-label': title } : { 'aria-hidden': true }
   return (

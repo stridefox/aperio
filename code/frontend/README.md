@@ -136,7 +136,7 @@ Log in as each test account and check:
 - [ ] After logging out, opening any page redirects to `/login`. After logging back in, you return to the page you asked for.
 - [ ] Refreshing the page keeps you logged in.
 - [ ] **Expired session:** set `JWT_EXPIRY_TIME=1` in `.env` and restart the backend. Log in, wait over a minute, then refresh. You should see a brief spinner and stay logged in, because the app swaps the expired token for a new one. Set it back to `30` afterwards.
-- [ ] **Logged out elsewhere:** log in in two tabs and log out in one. In the other tab, click **Log out**. Your session ends, because the shared token was already invalidated.
+- [ ] **Other tabs:** log in, then open the app in a second tab, which is already logged in. Log out in one tab. The other tab immediately goes to the login page with "You were signed out. Please log in again." Logging back in in one tab logs the other tab in too.
 
 ### Look and feel
 - [ ] The login page, its error message, the main menu, feature pages and the side menu all use the neo-brutalist style: thick black outlines, hard shadows and yellow highlights.
@@ -157,17 +157,22 @@ Both should finish without errors. The build's "chunks are larger than 500 kB" w
 
 ```
 src/
-  main.jsx               App entry: theme, router, AuthProvider
+  main.jsx               App entry: theme, router, session handling (AuthProvider)
   App.jsx                Routes (built from navigation.js)
   navigation.js          Every page, its section, and which roles can see it
   api/
     client.js            axios instance: adds the token, lists the backend's error codes
     auth.js              login / logout / refresh calls
+  observer/
+    Subject.js           The observer pattern's Subject: subscribe / unsubscribe / notify
+    useSubject.js        Makes a React component an observer of a Subject
   auth/
-    AuthProvider.jsx     Login state, token renewal, ending the session on 401s
-    AuthContext.js       useAuth() hook
+    sessionStore.js      The login session, as a Subject: the single source of truth for the token
+    session.js           login / logout / token renewal: the only code that changes the session
+    useAuth.js           useAuth() hook: observes the session store
+    AuthProvider.jsx     Installs the 401 handler and renews an expired token at start-up
     roles.js             role_id → role mapping
-    tokenStorage.js      Stores the token in localStorage and reads its claims
+    tokenStorage.js      Saves the token in localStorage (for the store only) and reads its claims
     ProtectedRoute.jsx   Redirects to /login when logged out
     RequireRole.jsx      Redirects to the main menu when the role can't see a page
   components/
@@ -177,8 +182,22 @@ src/
   theme.js               The app's MUI theme (neo-brutalist)
 ```
 
+**Observer pattern:** shared state follows the observer pattern. It lives in a *subject* that observers subscribe to, never in a component's own state.
+- **Subject:** [`src/observer/Subject.js`](src/observer/Subject.js) is the base class. It keeps a set of observers (plain functions) and calls them all when something changes.
+  - `subscribe(observer)` registers an observer and returns a function that unregisters it.
+  - `notify(...)` calls every registered observer.
+- **The session subject:** the login session is the app's shared state. [`src/auth/sessionStore.js`](src/auth/sessionStore.js) extends `Subject`.
+  - It holds `{ token, restoring, endReason }` and saves the token to `localStorage`.
+  - It notifies its observers after every change.
+- **Who changes it:** only the functions in [`src/auth/session.js`](src/auth/session.js) do: `login`, `logout`, token renewal, and the handler for rejected requests. They update the store, and never tell components directly.
+- **Observers:**
+  - **Components** call `useAuth()`, which subscribes through `useSubject`, built on React's `useSyncExternalStore`. A component re-renders when the session changes and unsubscribes when it unmounts.
+  - **The API client** reads the current token from the store on every request.
+  - **Other open tabs:** the store observes them through the browser's `storage` event. When another tab logs in, logs out or renews the token, every tab updates.
+- **Adding shared state:** for future shared state, such as a selected project or notifications, create a class that extends `Subject`, give it a bound `getSnapshot` that returns the same object until the state changes, and read it in components with `useSubject(yourStore)`. Don't copy it into component state or a React context.
+
 **How sessions work:**
-- The token is stored in `localStorage`.
+- The token is saved in `localStorage`, but the app only reads it through the session store.
 - When a request fails because the token expired (API code `40102`), the app calls `/auth/refresh` once and resends the request. Concurrent requests share that one refresh.
 - Any other 401 ends the session, and the login page explains why.
 

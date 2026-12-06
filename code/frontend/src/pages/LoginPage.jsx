@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Alert, Box, Button, Paper, TextField, Typography } from '@mui/material'
 import { ApiCode, getErrorCode, getErrorMessage } from '../api/client'
-import { SessionEndReason, useAuth } from '../auth/AuthContext'
+import { SessionEndReason } from '../auth/sessionStore'
+import { useAuth } from '../auth/useAuth'
 import Logo from '../components/Logo'
 
 const SESSION_END_MESSAGES = {

@@ -1,6 +1,6 @@
 import { Link, Navigate } from 'react-router-dom'
 import { Alert, Box, Card, CardActionArea, CardContent, Typography } from '@mui/material'
-import { useAuth } from '../auth/AuthContext'
+import { useAuth } from '../auth/useAuth'
 import { sectionsFor, singlePageFor } from '../navigation'
 
 export default function MainMenuPage() {

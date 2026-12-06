@@ -1,7 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
-import { useAuth } from './AuthContext'
+import { useAuth } from './useAuth'
 
-/** Renders the child routes when logged in; otherwise redirects to /login. */
 export default function ProtectedRoute() {
   const { isAuthenticated } = useAuth()
   const location = useLocation()

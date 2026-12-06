@@ -20,7 +20,7 @@ import {
 import HomeIcon from '@mui/icons-material/Home'
 import LogoutIcon from '@mui/icons-material/Logout'
 import MenuIcon from '@mui/icons-material/Menu'
-import { useAuth } from '../auth/AuthContext'
+import { useAuth } from '../auth/useAuth'
 import { ROLE_LABELS } from '../auth/roles'
 import { pagesFor, sectionsFor } from '../navigation'
 import Logo from './Logo'

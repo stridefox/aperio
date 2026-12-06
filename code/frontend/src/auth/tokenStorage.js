@@ -1,10 +1,7 @@
-const TOKEN_KEY = 'aperio.accessToken'
+// Only sessionStore.js should save or clear the token, so its observers see every change.
+export const TOKEN_KEY = 'aperio.accessToken'
 
-/**
- * Reads the claims from a JWT without verifying it.
- * The backend does the verifying; the frontend only needs the claims for display
- * and to tell whether the token has expired.
- */
+// Not verified: that's the backend's job. The claims are only for display and expiry.
 export function decodeToken(token) {
   try {
     const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
@@ -14,16 +11,12 @@ export function decodeToken(token) {
   }
 }
 
-/** True when the token's `exp` claim is in the past. */
 export function isTokenExpired(token) {
   const exp = decodeToken(token)?.exp
   return typeof exp === 'number' && exp * 1000 <= Date.now()
 }
 
-/**
- * Returns the stored token, or null if there is none or it is unreadable.
- * An expired token is still returned: the backend can exchange it for a new one.
- */
+// An expired token is still returned: the backend can exchange it for a new one
 export function getStoredToken() {
   const token = localStorage.getItem(TOKEN_KEY)
   if (!token) return null

@@ -1,10 +1,5 @@
-/**
- * The roles the frontend knows about.
- *
- * The login token only carries a numeric role_id, so ROLE_BY_ID maps those IDs to roles.
- * These IDs must match the rows in the backend's Roles table. They are placeholders
- * until the backend seeds its roles (or puts the role's name in the token).
- */
+// The token only carries role_id. These IDs must match the backend's Roles table;
+// they're placeholders until the backend seeds its roles.
 export const Role = {
   ADMIN: 'admin',
   AUDITOR: 'auditor',
@@ -23,7 +18,6 @@ export const ROLE_LABELS = {
   [Role.USER]: 'User',
 }
 
-/** Returns the role for a role_id, or null if the ID isn't one the frontend knows. */
 export function roleFromId(roleId) {
   return ROLE_BY_ID[roleId] ?? null
 }
