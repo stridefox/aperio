@@ -15,6 +15,13 @@ from features.auth.schema.response import TokenResponse
 @runtime_checkable
 class AuthInterface(Protocol):
 
+    @property
+    def purpose(self) -> str:
+        """
+        Identifies the purpose of the service implementing this interface.
+        """
+        ...
+
     def login(self, username: str, password: str, db: Connection, request_id: str) -> ResponseModel[TokenResponse]:
         """
         Collects and validates the login information provided by the user. 

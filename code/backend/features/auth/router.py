@@ -15,6 +15,7 @@ from core.requesthelper import RequestIDGenerator
 from core.response_model import ResponseModel
 from core.security import JWTManager
 from database.researchinfo.connection import RelationalDatabaseConnection
+from features.auth.interfaces import AuthInterface
 from features.auth.services import AuthService
 from features.auth.schema.input import UserInformation
 from features.auth.schema.response import TokenResponse
@@ -29,7 +30,8 @@ auth_logger = Logger("auth_logger").initialize_logger()
 jwt_manager = JWTManager()
 
 # Setting an auth service instance 
-auth_service = AuthService()
+auth_service: AuthInterface = AuthService()
+assert isinstance(auth_service, AuthInterface)
 
 # Storing the database connection and request ID dependency
 db_conn = RelationalDatabaseConnection().db_connection
@@ -46,7 +48,7 @@ def login(
     request_id: req_id,
 ):
     auth_logger.info(
-        "[{}] Login request received for user: {}".format(request_id, credentials.username)
+        "POST /auth/login [{}] - Login request received for user: {}".format(request_id, credentials.username)
     )
 
     # Calling the service layer to validate the credentials 
@@ -65,7 +67,7 @@ def logout(
     request_id: req_id,
 ):
     auth_logger.info(
-        "[{}] Logout request received from user: {}".format(request_id, user.username)
+        "POST /auth/logout [{}] - Logout request received".format(request_id)
     )
     
     # Calling the service layer to invalidate the token
@@ -82,7 +84,7 @@ def refresh(
     request_id: req_id,
 ):
     auth_logger.info(
-        "[{}] Token refresh request received".format(request_id)
+        "POST /auth/refresh [{}] - Token refresh request received".format(request_id)
     )
 
     # Calling the service layer to refresh the token

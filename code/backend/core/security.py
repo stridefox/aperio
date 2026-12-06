@@ -7,11 +7,11 @@ Implements the security utilities for the backend: password hashing
 
 # Importing from local modules
 from core.config import SecuritySettings
-from core.exceptions import InvalidToken, TokenExpired
 from core.requesthelper import RequestIDGenerator
 from database.researchinfo.connection import RelationalDatabaseConnection
 from features.auth.schema.input import UserInformation
 from features.auth.schema.response import TokenResponse
+from features.auth.exceptions import InvalidToken, TokenExpired
 
 # Importing the necessary modules
 import jwt

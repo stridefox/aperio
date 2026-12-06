@@ -12,19 +12,37 @@ from pymysql.connections import Connection
 from core.exceptions import APIException
 from core.security import PasswordManager, JWTManager
 from core.response_model import ResponseModel, APIResponse
+from core.logging import Logger
 from database.query_executor import QueryExecutor
+from features.auth.interfaces import AuthInterface
 from features.auth.query import AuthQuery
 from features.auth.schema.input import UserInformation
 from features.auth.schema.response import TokenResponse
 
-class AuthService: 
+class AuthService(AuthInterface): 
     queryagent = QueryExecutor()
     auth_query = AuthQuery()
     password_manager = PasswordManager()
     jwt_manager = JWTManager()
+    auth_service_logger = Logger("auth_service_logger").initialize_logger()
+
+    @property
+    def purpose(self) -> str:
+        return "Handles user authentication, token invalidation, and token renewal."
 
     def successful_login_response(self, query, request_id: str):
+        """
+        Returns a successful login response with the access token and user information.
         
+        Args:
+            query (dict): The query result containing user information.
+            request_id (str): The request ID of the login request.
+        
+        Returns:
+            ResponseModel: A response model containing the access token and user information.
+        """
+        self.auth_service_logger.info("Login successful [{}]".format(request_id))
+
         # Getting the necessary data to generate the access token
         user_data = UserInformation(
             username = query.get("username"),
@@ -46,7 +64,13 @@ class AuthService:
             )
         ).to_json_response()
 
-    def login(self, username: str, password: str, db: Connection, request_id: str):
+    def login(
+        self,
+        username: str, 
+        password: str, 
+        db: Connection, 
+        request_id: str):
+        self.auth_service_logger.info("Login request received for user: {} [{}]".format(username,request_id))
 
         # Formatting the query
         query = self.auth_query.VALIDATE_USER.format(username=username)
@@ -61,6 +85,7 @@ class AuthService:
                 return self.successful_login_response(query, request_id)
 
             else: 
+                self.auth_service_logger.warning("User account is inactive [{}]".format(request_id))
                 raise APIException(
                     request_id = request_id,
                     api_status_code = 40300,
@@ -68,6 +93,7 @@ class AuthService:
                 )
             
         else:
+            self.auth_service_logger.warning("Invalid username or password [{}]".format(request_id))
             raise APIException(
                 request_id = request_id,
                 api_status_code = 40100,
@@ -76,6 +102,7 @@ class AuthService:
         
 
     def logout(self, token: str, db: Connection, request_id: str):
+        self.auth_service_logger.info("Logout request received [{}]".format(request_id))
         
         # Formatting the query
         query = self.auth_query.INVALIDATE_TOKEN.format(token=token)
@@ -100,6 +127,20 @@ class AuthService:
         db: Connection,
         request_id: str
     ):
+        """
+        Helper method to invalidate the old token and issue a new one.
+        
+        Args:
+            old_token (str): The old token to be invalidated.
+            renewed_token (TokenResponse): The renewed token response.
+            db (Connection): The database connection.
+            request_id (str): The request ID of the current request.
+        
+        Returns:
+            ResponseModel: A response model containing the renewed token.
+        """
+        self.auth_service_logger.info("Invalidating old token and issuing new one. [{}]".format(request_id))
+       
         # Formatting and executing the query to invalidate the old token
         query = self.auth_query.INVALIDATE_TOKEN.format(token=old_token)
         self.queryagent.execute_query(db, query)
@@ -120,6 +161,18 @@ class AuthService:
         retained_token: TokenResponse,
         request_id: str
     ):
+        """
+        Helper method to retain the existing valid token.
+        
+        Args:
+            retained_token (TokenResponse): The retained token response.
+            request_id (str): The request ID of the current request.
+        
+        Returns:
+            ResponseModel: A response model containing the retained token.
+        """
+        self.auth_service_logger.info("Token is still valid. Retaining the same token. [{}]".format(request_id))
+       
         # Returning the existing valid token response
         return ResponseModel(
             server_status_code = status.HTTP_200_OK,
@@ -132,7 +185,8 @@ class AuthService:
         ).to_json_response()
 
     def refresh(self, token: str, db: Connection, request_id: str):
-
+        self.auth_service_logger.info("Refreshing token. [{}]".format(request_id))
+        
         # Renewing the token
         renewed_token = self.jwt_manager.renew_jwt_token(token, db, request_id)
 
@@ -143,6 +197,17 @@ class AuthService:
             return self._valid_token_retained_response(renewed_token, request_id)
 
     def check_invalid_token(self, token: str, db: Connection):
+        """
+        Check if the token has been invalidated.
+        
+        Args:
+            token (str): The token to be checked.
+            db (Connection): The database connection.
+        
+        Returns:
+            bool: True if the token has been invalidated, False otherwise.
+        """
+        self.auth_service_logger.info("Checking if the token has been invalidated.")
 
         # Formatting the query
         query = self.auth_query.CHECK_INVALID.format(token=token)
@@ -155,3 +220,39 @@ class AuthService:
             return True
         else:
             return False
+
+    def check_access_permission(
+        self,
+        role_id: int, 
+        permission_id: int, 
+        request_id: str,
+        db: Connection):
+        """
+        Check if the role has the permission.
+        
+        Args:
+            role_id (int): The role ID to be checked.
+            permission_id (int): The permission ID to be checked.
+            request_id (str): The request ID of the current request.
+            db (Connection): The database connection.
+        
+        Returns:
+            bool: True if the role has the permission, False otherwise.
+        """
+        self.auth_service_logger.info(
+            "Checking if the role {} has the permission {}. [{}]"
+            .format(role_id, permission_id, request_id)
+        )
+
+        # Formatting the query
+        query = self.auth_query.CHECK_ROLE_PERMISSION.format(role_id=role_id, permission_id=permission_id)
+
+        # Passing the query and the input data 
+        query = self.queryagent.execute_query(db, query)
+
+        # Checking if the role has the permission
+        if query and query.get("is_present"):
+            return True
+        else:
+            return False
+
