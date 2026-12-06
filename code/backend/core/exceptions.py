@@ -38,7 +38,14 @@ class APIException(Exception):
     api_status_code: int = 50000
     api_status_message: str = "Internal server error"
 
-    def __init__(self, message: str | None = None, data: Any = None):
+    def __init__(
+        self,
+        message: str | None = None,
+        data: Any = None,
+        request_id: str | None = None,
+        api_status_code: int | None = None,
+        api_status_message: str | None = None,
+    ):
         """
         Initializes the exception.
 
@@ -46,9 +53,15 @@ class APIException(Exception):
             message (str | None): The error message. If not given, the class's
                 api_status_message is used.
             data (Any): Optional extra details about the error. Defaults to None.
+            request_id (str | None): The request ID associated with the failed call.
+            api_status_code (int | None): Optional override for the status code.
+            api_status_message (str | None): Optional override for the status message.
         """
-        self.api_status_message = message or self.api_status_message
+        if api_status_code is not None:
+            self.api_status_code = api_status_code
+        self.api_status_message = api_status_message or message or self.api_status_message
         self.data = data
+        self.request_id = request_id
         super().__init__(self.api_status_message)
 
     @property
@@ -63,19 +76,3 @@ class APIException(Exception):
         return self.api_status_code // 100
 
 
-class InvalidToken(APIException):
-    """
-    Raised when an access token is missing a valid signature, is malformed,
-    or is otherwise rejected by core/security.py.
-    """
-    api_status_code = 40101
-    api_status_message = "Invalid authentication token"
-
-
-class TokenExpired(APIException):
-    """
-    Raised when an access token's expiry time has passed. The client should
-    log in again to get a new token.
-    """
-    api_status_code = 40102
-    api_status_message = "Authentication token has expired"

@@ -7,16 +7,21 @@ Implements the security utilities for the backend: password hashing
 
 # Importing from local modules
 from core.config import SecuritySettings
-from core.exceptions import InvalidToken, TokenExpired
+from core.requesthelper import RequestIDGenerator
+from database.researchinfo.connection import RelationalDatabaseConnection
 from features.auth.schema.input import UserInformation
 from features.auth.schema.response import TokenResponse
+from features.auth.exceptions import InvalidToken, TokenExpired
 
 # Importing the necessary modules
 import jwt
 from datetime import datetime, timezone, timedelta
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
+from pydantic import ValidationError
 from pwdlib import PasswordHash
+from typing import Annotated
+
 from uuid import uuid4
 
 class PasswordManager:
@@ -75,16 +80,18 @@ class JWTManager:
         def me(payload: dict = Depends(jwt_manager.decode_jwt_token)): ...
     """
     jwt_data = SecuritySettings()
-    oauth2_scheme = OAuth2PasswordBearer(tokenUrl = "/users/login")
+    oauth2_scheme = OAuth2PasswordBearer(tokenUrl = "/auth/login")
+    db_conn = RelationalDatabaseConnection().db_connection
+    req_id = RequestIDGenerator().request_id
 
-    def encode_jwt_token(self, data: UserInformation) -> str:
+    def encode_jwt_token(self, data: UserInformation) -> TokenResponse:
 
         # Copying the data 
-        data = data.model_copy()
+        data = data.model_dump()
 
         # Adding the expiry time to the payload
         data["exp"] = (datetime.now(tz=timezone.utc) + 
-            timedelta(seconds=self.jwt_data.JWT_EXPIRY_SECONDS))
+            timedelta(minutes=self.jwt_data.JWT_EXPIRY_TIME))
 
         # Adding the unique token ID to the payload
         data["jti"] = str(uuid4())
@@ -102,9 +109,86 @@ class JWTManager:
             access_token = token
         )
 
-    def decode_jwt_token(self, token: str = Depends(oauth2_scheme)) -> UserInformation:
+    def decode_jwt_token(
+        self,
+        token: Annotated[str, Depends(oauth2_scheme)],
+        db: db_conn,
+        request_id: req_id,
+    ) -> UserInformation:
+        from features.auth.services import AuthService
 
         try: 
 
             # Checking if the token is valid and decoding it
-            if 
+            if AuthService().check_invalid_token(token, db):
+                raise InvalidToken(
+                    "The provided token is invalidated.",
+                    request_id = request_id
+                )
+
+            else:
+
+                # Decoding the token to get the payload
+                payload = jwt.decode(
+                    jwt = token, 
+                    key = self.jwt_data.JWT_SECRET_KEY,
+                    algorithms = [self.jwt_data.JWT_ALGORITHM]
+                )
+
+                # Validating the payload
+                return UserInformation.model_validate(payload)
+
+        except jwt.ExpiredSignatureError:
+            raise TokenExpired(request_id = request_id)
+        except (jwt.InvalidTokenError, ValidationError):
+            raise InvalidToken(
+                "The provided token is invalid.",
+                request_id = request_id
+            )
+
+    def renew_jwt_token(
+        self,
+        token: Annotated[str, Depends(oauth2_scheme)],
+        db: db_conn,
+        request_id: req_id,
+    ) -> TokenResponse:
+        from features.auth.services import AuthService
+
+        try: 
+
+            # Checking if the token has been invalidated
+            if AuthService().check_invalid_token(token, db):
+                raise InvalidToken(
+                    "The provided token is invalidated.",
+                    request_id = request_id
+                )
+
+            # Decoding the token to get the payload
+            payload = jwt.decode(
+                jwt = token, 
+                key = self.jwt_data.JWT_SECRET_KEY,
+                algorithms = [self.jwt_data.JWT_ALGORITHM],
+                options = {"verify_exp": False}
+            )
+
+            # Validating the payload
+            user_info = UserInformation.model_validate(payload)
+
+            # Checking if the token is expired 
+            if datetime.now(tz=timezone.utc) >= datetime.fromtimestamp(payload["exp"], tz=timezone.utc):
+
+                # If so, generating a new token with the same payload
+                return self.encode_jwt_token(user_info)
+
+            else: 
+                # If not, returning the same token
+                return TokenResponse(
+                    token_type = "Bearer",
+                    access_token = token
+                )
+
+        except (jwt.InvalidTokenError, ValidationError):
+            raise InvalidToken(
+                "The provided token is invalid.",
+                request_id = request_id
+            )
