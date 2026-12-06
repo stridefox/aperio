@@ -30,3 +30,13 @@ class AuthQuery:
         ELSE FALSE 
         END AS is_present
     """
+
+    CHECK_ROLE_PERMISSION = """
+    SELECT CASE 
+        WHEN EXISTS (
+            SELECT * FROM RolePermissions 
+                WHERE role_id = {role_id} AND permission_id = {permission_id})
+        THEN TRUE 
+        ELSE FALSE 
+        END AS is_present
+    """

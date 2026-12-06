@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from core.exceptions import APIException
 from core.requesthelper import RequestIDGenerator
 from core.response_model import ResponseModel, APIResponse
-from features.auth.router import auth_router
+from features.router import router
 
 app = FastAPI(
     title = "Aperio API",
@@ -21,7 +21,9 @@ app = FastAPI(
     version = "0.0.1",
     )
 
-app.include_router(auth_router)
+# Including the feature routers
+app.include_router(router)
+
 
 @app.exception_handler(APIException)
 def handle_exception(request: Request, exception_data: APIException) -> JSONResponse:
