@@ -1,11 +1,27 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Alert, Box, Button, Paper, TextField, Typography } from '@mui/material'
-import { getErrorMessage } from '../api/client'
-import { useAuth } from '../auth/AuthContext'
+import { ApiCode, getErrorCode, getErrorMessage } from '../api/client'
+import { SessionEndReason, useAuth } from '../auth/AuthContext'
+
+const SESSION_END_MESSAGES = {
+  [SessionEndReason.EXPIRED]: 'Your session expired. Please log in again.',
+  [SessionEndReason.INVALID]: 'You were signed out. Please log in again.',
+}
+
+function loginErrorMessage(error) {
+  switch (getErrorCode(error)) {
+    case ApiCode.INVALID_CREDENTIALS:
+      return 'Incorrect username or password.'
+    case ApiCode.ACCOUNT_INACTIVE:
+      return 'This account is inactive. Contact an administrator to reactivate it.'
+    default:
+      return getErrorMessage(error, 'Login failed')
+  }
+}
 
 export default function LoginPage() {
-  const { isAuthenticated, login } = useAuth()
+  const { isAuthenticated, sessionEndReason, login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [username, setUsername] = useState('')
@@ -28,7 +44,7 @@ export default function LoginPage() {
       await login(username, password)
       navigate(destination, { replace: true })
     } catch (err) {
-      setError(getErrorMessage(err, 'Login failed'))
+      setError(loginErrorMessage(err))
       setSubmitting(false)
     }
   }
@@ -52,10 +68,16 @@ export default function LoginPage() {
           Sign in to continue
         </Typography>
 
-        {error && (
+        {error ? (
           <Alert severity="error" sx={{ mb: 2 }}>
             {error}
           </Alert>
+        ) : (
+          sessionEndReason && (
+            <Alert severity="info" sx={{ mb: 2 }}>
+              {SESSION_END_MESSAGES[sessionEndReason]}
+            </Alert>
+          )
         )}
 
         <Box component="form" onSubmit={handleSubmit} >

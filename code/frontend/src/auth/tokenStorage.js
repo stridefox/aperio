@@ -14,17 +14,21 @@ export function decodeToken(token) {
   }
 }
 
-function isExpired(claims) {
-  return typeof claims.exp === 'number' && claims.exp * 1000 <= Date.now()
+/** True when the token's `exp` claim is in the past. */
+export function isTokenExpired(token) {
+  const exp = decodeToken(token)?.exp
+  return typeof exp === 'number' && exp * 1000 <= Date.now()
 }
 
-/** Returns the stored token, or null if there is none or it is unreadable or expired. */
+/**
+ * Returns the stored token, or null if there is none or it is unreadable.
+ * An expired token is still returned: the backend can exchange it for a new one.
+ */
 export function getStoredToken() {
   const token = localStorage.getItem(TOKEN_KEY)
   if (!token) return null
 
-  const claims = decodeToken(token)
-  if (!claims || isExpired(claims)) {
+  if (!decodeToken(token)) {
     localStorage.removeItem(TOKEN_KEY)
     return null
   }
