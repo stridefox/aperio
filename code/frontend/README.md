@@ -1,16 +1,192 @@
-# React + Vite
+# Aperio Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React + Vite single-page app for Aperio, using MUI for components, React Router for pages and axios for API calls.
 
-Currently, two official plugins are available:
+This is currently a **wireframe**. It covers logging in and out, session handling, and a role-based main menu. Every feature page is a "Coming soon" placeholder, because the backend only implements the `/auth` endpoints so far.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Prerequisites
 
-## React Compiler
+- **Node.js 22+** and npm. Tested with Node 22.23.
+- **Python 3.14** and **pipenv**, for the backend.
+- **MySQL 8**, running locally.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The frontend has no mock mode, so you need the backend and database running to log in.
 
-## Expanding the Oxlint configuration
+## First-time setup
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+All paths are relative to the repository root.
+
+### 1. Backend dependencies
+
+```bash
+cd code/backend
+pipenv install
+```
+
+### 2. Backend `.env`
+
+Create `code/backend/.env`. It's gitignored. The backend reads it from the folder it's started in, so it must be in `code/backend`.
+
+```
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=your-mysql-password
+DB_NAME=aperio_research_catalog
+JWT_SECRET_KEY=at-least-32-characters
+JWT_ALGORITHM=HS256
+JWT_EXPIRY_TIME=30
+```
+
+`JWT_SECRET_KEY` must be at least 32 characters. Generate one with:
+
+```bash
+python3 -c "import secrets; print(secrets.token_hex(32))"
+```
+
+`JWT_EXPIRY_TIME` is in minutes.
+
+### 3. Database
+
+From `code/backend`:
+
+```bash
+mysql -u root -p < database/researchinfo/sql/ddl.sql
+```
+
+This creates the `aperio_research_catalog` database and its tables.
+
+### 4. Test accounts
+
+The backend doesn't seed any roles or users yet. From `code/backend`, run this to create the three roles the frontend expects and one account per role:
+
+```bash
+HASH=$(pipenv run python -c "from pwdlib import PasswordHash; print(PasswordHash.recommended().hash('test1234'))" | tail -1)
+
+mysql -u root -p aperio_research_catalog -e "
+INSERT INTO Roles (role_id, role_title, role_description) VALUES
+  (1, 'Admin',   'Research and administration pages'),
+  (2, 'Auditor', 'Audit log only'),
+  (3, 'User',    'Research pages');
+INSERT INTO Users (username, password, email, first_name, last_name, role_id) VALUES
+  ('testuser',   '$HASH', 'testuser@example.com',   'Test', 'Admin',      1),
+  ('auditor',    '$HASH', 'auditor@example.com',    'Test', 'Auditor',    2),
+  ('researcher', '$HASH', 'researcher@example.com', 'Test', 'Researcher', 3);"
+```
+
+Passwords are stored as Argon2 hashes, so they have to be hashed with the backend's own library. That's what the first line does.
+
+### 5. Frontend dependencies
+
+```bash
+cd code/frontend
+npm install
+```
+
+## Running the app
+
+Use two terminals.
+
+```bash
+# Terminal 1: backend on http://localhost:8000 (API docs at /docs)
+cd code/backend
+pipenv run fastapi dev main.py
+
+# Terminal 2: frontend on http://localhost:5173
+cd code/frontend
+npm run dev
+```
+
+Open http://localhost:5173.
+
+The Vite dev server forwards every `/api/*` request to the backend with the `/api` prefix removed. For example, `/api/auth/login` goes to `http://localhost:8000/auth/login`. This means the browser never makes a cross-origin request, so the backend needs no CORS setup.
+
+## Test accounts
+
+All passwords are `test1234`.
+
+| Username | Role (`role_id`) | Can see |
+|---|---|---|
+| `testuser` | Admin (1) | Research (Literatures, Experiments, Deliverables) and Administration (Users, Roles, Permissions) |
+| `auditor` | Auditor (2) | Audit Log only |
+| `researcher` | User (3) | Research only |
+
+A user whose `role_id` isn't 1, 2 or 3 sees no feature pages, plus a message to contact an administrator.
+
+The login token only carries a numeric `role_id`. [`src/auth/roles.js`](src/auth/roles.js) maps those IDs to roles, so the IDs in the `Roles` table must match it.
+
+## What to test
+
+### Logging in
+- [ ] A wrong username or password shows "Incorrect username or password."
+- [ ] An inactive account shows "This account is inactive…". To test, run `UPDATE Users SET is_active = 0 WHERE username = 'researcher';`, then set it back to `1` afterwards.
+- [ ] With the backend stopped, logging in shows "Could not reach the server. Is the backend running?"
+- [ ] A successful login opens the main menu.
+
+### Roles and pages
+Log in as each test account and check:
+- [ ] The side menu and the main menu cards show only that role's pages (see the table above).
+- [ ] Going straight to a page the role can't see by URL sends you back to the main menu. For example, open `/audit` as `testuser`, or `/admin/users` as `researcher`.
+- [ ] Every page has the top bar, with the username, role badge and **Log out**. That includes unknown URLs, which show "Page not found".
+- [ ] On a narrow window, the side menu moves behind the ☰ button in the top bar.
+
+### Logging out and sessions
+- [ ] **Log out** returns you to the login page, and the token is added to the `InvalidatedTokens` table.
+- [ ] After logging out, opening any page redirects to `/login`. After logging back in, you return to the page you asked for.
+- [ ] Refreshing the page keeps you logged in.
+- [ ] **Expired session:** set `JWT_EXPIRY_TIME=1` in `.env` and restart the backend. Log in, wait over a minute, then refresh. You should see a brief spinner and stay logged in, because the app swaps the expired token for a new one. Set it back to `30` afterwards.
+- [ ] **Logged out elsewhere:** log in in two tabs and log out in one. In the other tab, click **Log out**. Your session ends, because the shared token was already invalidated.
+
+### Code checks
+
+```bash
+npm run lint     # oxlint
+npm run build    # production build into dist/
+```
+
+Both should finish without errors. The build's "chunks are larger than 500 kB" warning comes from MUI's bundle size and is expected for now.
+
+## How it's organised
+
+```
+src/
+  main.jsx               App entry: theme, router, AuthProvider
+  App.jsx                Routes (built from navigation.js)
+  navigation.js          Every page, its section, and which roles can see it
+  api/
+    client.js            axios instance: adds the token, lists the backend's error codes
+    auth.js              login / logout / refresh calls
+  auth/
+    AuthProvider.jsx     Login state, token renewal, ending the session on 401s
+    AuthContext.js       useAuth() hook
+    roles.js             role_id → role mapping
+    tokenStorage.js      Stores the token in localStorage and reads its claims
+    ProtectedRoute.jsx   Redirects to /login when logged out
+    RequireRole.jsx      Redirects to the main menu when the role can't see a page
+  components/
+    AppLayout.jsx        Top bar and side menu shared by every logged-in page
+  pages/                 Login, main menu, placeholder and not-found pages
+```
+
+**How sessions work:**
+- The token is stored in `localStorage`.
+- When a request fails because the token expired (API code `40102`), the app calls `/auth/refresh` once and resends the request. Concurrent requests share that one refresh.
+- Any other 401 ends the session, and the login page explains why.
+
+**Adding a page:**
+1. Add an entry to `SECTIONS` in [`src/navigation.js`](src/navigation.js).
+2. The side menu, main menu card and route all appear automatically, limited to that section's roles.
+3. To build the real page, replace `PlaceholderPage` in [`src/App.jsx`](src/App.jsx) with your component.
+
+**Hiding a page is not security.** It only controls what the frontend shows. Every backend endpoint still has to check the caller's permissions.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "Could not reach the server" on login | The backend isn't running on port 8000. Start it from `code/backend`. |
+| Backend fails at startup with a settings or validation error | `code/backend/.env` is missing, or a value is invalid (for example, `JWT_SECRET_KEY` is shorter than 32 characters). Start the backend from `code/backend`. |
+| `pipenv` installs into the wrong environment, or `pipenv run` can't find `fastapi`/`uvicorn` | Your shell sets `VIRTUAL_ENV`, which Anaconda does. Run `export PIPENV_IGNORE_VIRTUALENVS=1`, or add it to `~/.zshrc`, then run `pipenv install` again. |
+| `ddl.sql` fails with "BLOB/TEXT column … used in key specification" | You have an old copy of `ddl.sql`. Pull the latest version, where `InvalidatedTokens.token` is a `VARCHAR(512)`. |
+| Logged in but no pages are visible | The user's `role_id` isn't 1, 2 or 3. See [`src/auth/roles.js`](src/auth/roles.js). |
+| Duplicate-entry error when creating test accounts | They already exist. Delete them, or skip that step. |

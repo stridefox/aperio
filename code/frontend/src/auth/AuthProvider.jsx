@@ -3,6 +3,7 @@ import { Box, CircularProgress } from '@mui/material'
 import * as authApi from '../api/auth'
 import client, { ApiCode, getErrorCode } from '../api/client'
 import { AuthContext, SessionEndReason } from './AuthContext'
+import { roleFromId } from './roles'
 import {
   clearToken,
   decodeToken,
@@ -22,6 +23,7 @@ function userFromToken(token) {
     username: claims.username,
     userType: claims.user_type,
     roleId: claims.role_id,
+    role: roleFromId(claims.role_id),
   }
 }
 
