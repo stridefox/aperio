@@ -11,7 +11,7 @@ export default function NotFoundPage() {
         The page you&apos;re looking for doesn&apos;t exist.
       </Typography>
       <Button component={Link} to="/" variant="contained">
-        Back to main menu
+        Go to home page
       </Button>
     </>
   )

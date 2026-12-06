@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom'
 import {
   AppBar,
   Box,
@@ -22,20 +22,14 @@ import LogoutIcon from '@mui/icons-material/Logout'
 import MenuIcon from '@mui/icons-material/Menu'
 import { useAuth } from '../auth/AuthContext'
 import { ROLE_LABELS } from '../auth/roles'
-import { sectionsFor } from '../navigation'
+import { pagesFor, sectionsFor } from '../navigation'
 
 const DRAWER_WIDTH = 240
 
-function NavItem({ to, icon: Icon, label, end, onClick }) {
+function NavItem({ to, icon: Icon, label, end = false, onClick }) {
+  const isCurrent = Boolean(useMatch({ path: to, end }))
   return (
-    <ListItemButton
-      component={NavLink}
-      to={to}
-      end={end}
-      onClick={onClick}
-      // NavLink marks the current page with .active
-      sx={{ '&.active': { bgcolor: 'action.selected' } }}
-    >
+    <ListItemButton component={NavLink} to={to} end={end} selected={isCurrent} onClick={onClick}>
       <ListItemIcon>
         <Icon />
       </ListItemIcon>
@@ -46,7 +40,7 @@ function NavItem({ to, icon: Icon, label, end, onClick }) {
 
 /**
  * Shell for every logged-in page: a top bar (app name, user, role, logout)
- * and a side menu listing only the pages the user's role can see.
+ * and, for roles with more than one page, a side menu listing the pages they can see.
  */
 export default function AppLayout() {
   const { user, logout } = useAuth()
@@ -55,6 +49,8 @@ export default function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
 
+  // A role with a single page has nowhere else to go, so it gets no side menu
+  const showMenu = pagesFor(user?.role).length > 1
   const closeMenu = () => setMenuOpen(false)
 
   async function handleLogout() {
@@ -63,26 +59,11 @@ export default function AppLayout() {
     navigate('/login', { replace: true })
   }
 
-  const navigation = (
-    <List component="nav" aria-label="Main navigation">
-      <NavItem to="/" end icon={HomeIcon} label="Main menu" onClick={closeMenu} />
-      {sectionsFor(user?.role).map((section) => (
-        <li key={section.title}>
-          <List disablePadding subheader={<ListSubheader>{section.title}</ListSubheader>}>
-            {section.pages.map((page) => (
-              <NavItem key={page.path} to={page.path} icon={page.icon} label={page.title} onClick={closeMenu} />
-            ))}
-          </List>
-        </li>
-      ))}
-    </List>
-  )
-
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh' }}>
       <AppBar position="fixed" sx={{ zIndex: (theme) => theme.zIndex.drawer + 1 }}>
         <Toolbar>
-          {!isDesktop && (
+          {showMenu && !isDesktop && (
             <IconButton color="inherit" edge="start" aria-label="Open menu" onClick={() => setMenuOpen(true)} sx={{ mr: 1 }}>
               <MenuIcon />
             </IconButton>
@@ -103,28 +84,41 @@ export default function AppLayout() {
           <Chip
             label={ROLE_LABELS[user?.role] ?? 'No role'}
             size="small"
-            sx={{ mr: 2, color: 'inherit', borderColor: 'currentColor' }}
             variant="outlined"
+            sx={{ mr: 1, color: 'inherit', borderColor: 'currentColor' }}
           />
-          <Button color="inherit" startIcon={<LogoutIcon />} onClick={handleLogout} disabled={loggingOut}>
+          <Button color="inherit" startIcon={<LogoutIcon />} onClick={handleLogout} disabled={loggingOut} sx={{ ml: 1 }}>
             Log out
           </Button>
         </Toolbar>
       </AppBar>
 
-      <Drawer
-        variant={isDesktop ? 'permanent' : 'temporary'}
-        open={isDesktop || menuOpen}
-        onClose={closeMenu}
-        sx={{
-          width: DRAWER_WIDTH,
-          flexShrink: 0,
-          '& .MuiDrawer-paper': { width: DRAWER_WIDTH, boxSizing: 'border-box' },
-        }}
-      >
-        <Toolbar /> {/* keeps the menu below the top bar */}
-        {navigation}
-      </Drawer>
+      {showMenu && (
+        <Drawer
+          variant={isDesktop ? 'permanent' : 'temporary'}
+          open={isDesktop || menuOpen}
+          onClose={closeMenu}
+          sx={{
+            width: DRAWER_WIDTH,
+            flexShrink: 0,
+            '& .MuiDrawer-paper': { width: DRAWER_WIDTH, boxSizing: 'border-box' },
+          }}
+        >
+          <Toolbar /> {/* keeps the menu below the top bar */}
+          <List component="nav" aria-label="Main navigation">
+            <NavItem to="/" end icon={HomeIcon} label="Main menu" onClick={closeMenu} />
+            {sectionsFor(user?.role).map((section) => (
+              <li key={section.title}>
+                <List disablePadding subheader={<ListSubheader>{section.title}</ListSubheader>}>
+                  {section.pages.map((page) => (
+                    <NavItem key={page.path} to={page.path} icon={page.icon} label={page.title} onClick={closeMenu} />
+                  ))}
+                </List>
+              </li>
+            ))}
+          </List>
+        </Drawer>
+      )}
 
       <Box component="main" sx={{ flexGrow: 1, minWidth: 0 }}>
         <Toolbar /> {/* keeps the content below the top bar */}

@@ -43,3 +43,17 @@ export const SECTIONS = [
 export function sectionsFor(role) {
   return SECTIONS.filter((section) => section.roles.includes(role))
 }
+
+/** Every page a role can see, in menu order. */
+export function pagesFor(role) {
+  return sectionsFor(role).flatMap((section) => section.pages)
+}
+
+/**
+ * A role that can see exactly one page goes straight to it: it gets no main menu
+ * and no side menu. Returns that page's path, or null if the role sees 0 or 2+ pages.
+ */
+export function singlePageFor(role) {
+  const pages = pagesFor(role)
+  return pages.length === 1 ? pages[0].path : null
+}

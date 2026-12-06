@@ -1,11 +1,17 @@
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { Alert, Box, Card, CardActionArea, CardContent, Typography } from '@mui/material'
 import { useAuth } from '../auth/AuthContext'
-import { sectionsFor } from '../navigation'
+import { sectionsFor, singlePageFor } from '../navigation'
 
 export default function MainMenuPage() {
   const { user } = useAuth()
   const sections = sectionsFor(user?.role)
+
+  // Roles with only one page (e.g. Auditor) skip the main menu entirely
+  const singlePage = singlePageFor(user?.role)
+  if (singlePage) {
+    return <Navigate to={singlePage} replace />
+  }
 
   return (
     <>

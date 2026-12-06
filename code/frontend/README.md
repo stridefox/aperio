@@ -2,7 +2,7 @@
 
 React + Vite single-page app for Aperio, using MUI for components, React Router for pages and axios for API calls.
 
-This is currently a **wireframe**. It covers logging in and out, session handling, and a role-based main menu. Every feature page is a "Coming soon" placeholder, because the backend only implements the `/auth` endpoints so far.
+This is currently a **wireframe**. It covers logging in and out, session handling, a role-based main menu, and a neo-brutalist visual style. Every feature page is a "Coming soon" placeholder, because the backend only implements the `/auth` endpoints so far.
 
 ## Prerequisites
 
@@ -108,10 +108,10 @@ All passwords are `test1234`.
 | Username | Role (`role_id`) | Can see |
 |---|---|---|
 | `testuser` | Admin (1) | Research (Literatures, Experiments, Deliverables) and Administration (Users, Roles, Permissions) |
-| `auditor` | Auditor (2) | Audit Log only |
+| `auditor` | Auditor (2) | Audit Log only. Lands straight on it, with no main menu or side menu |
 | `researcher` | User (3) | Research only |
 
-A user whose `role_id` isn't 1, 2 or 3 sees no feature pages, plus a message to contact an administrator.
+A role that can see exactly one page skips the main menu and goes straight to that page, with no side menu. A user whose `role_id` isn't 1, 2 or 3 sees no feature pages, plus a message to contact an administrator.
 
 The login token only carries a numeric `role_id`. [`src/auth/roles.js`](src/auth/roles.js) maps those IDs to roles, so the IDs in the `Roles` table must match it.
 
@@ -126,7 +126,8 @@ The login token only carries a numeric `role_id`. [`src/auth/roles.js`](src/auth
 ### Roles and pages
 Log in as each test account and check:
 - [ ] The side menu and the main menu cards show only that role's pages (see the table above).
-- [ ] Going straight to a page the role can't see by URL sends you back to the main menu. For example, open `/audit` as `testuser`, or `/admin/users` as `researcher`.
+- [ ] `auditor` lands directly on the Audit Log after logging in, with no side menu. Clicking "Aperio" in the top bar keeps you on the Audit Log.
+- [ ] Going straight to a page the role can't see by URL sends you to that role's home: the main menu, or the Audit Log for `auditor`. For example, open `/audit` as `testuser`, or `/admin/users` as `auditor`.
 - [ ] Every page has the top bar, with the username, role badge and **Log out**. That includes unknown URLs, which show "Page not found".
 - [ ] On a narrow window, the side menu moves behind the ☰ button in the top bar.
 
@@ -136,6 +137,12 @@ Log in as each test account and check:
 - [ ] Refreshing the page keeps you logged in.
 - [ ] **Expired session:** set `JWT_EXPIRY_TIME=1` in `.env` and restart the backend. Log in, wait over a minute, then refresh. You should see a brief spinner and stay logged in, because the app swaps the expired token for a new one. Set it back to `30` afterwards.
 - [ ] **Logged out elsewhere:** log in in two tabs and log out in one. In the other tab, click **Log out**. Your session ends, because the shared token was already invalidated.
+
+### Look and feel
+- [ ] The login page, its error message, the main menu, feature pages and the side menu all use the neo-brutalist style: thick black outlines, hard shadows and yellow highlights.
+- [ ] The side menu highlights the current page.
+- [ ] Cards lift on hover, and buttons press into their shadow when clicked.
+- [ ] Pressing Tab shows a clear black outline around the focused button or link.
 
 ### Code checks
 
@@ -166,6 +173,7 @@ src/
   components/
     AppLayout.jsx        Top bar and side menu shared by every logged-in page
   pages/                 Login, main menu, placeholder and not-found pages
+  theme.js               The app's MUI theme (neo-brutalist)
 ```
 
 **How sessions work:**
@@ -177,6 +185,17 @@ src/
 1. Add an entry to `SECTIONS` in [`src/navigation.js`](src/navigation.js).
 2. The side menu, main menu card and route all appear automatically, limited to that section's roles.
 3. To build the real page, replace `PlaceholderPage` in [`src/App.jsx`](src/App.jsx) with your component.
+
+**Styling:**
+- The whole look is defined in one MUI `createTheme` object, in [`src/theme.js`](src/theme.js):
+  - cream background with a dot pattern
+  - 3px black outlines and hard offset shadows with no blur
+  - square corners
+  - yellow, pink and lavender accents
+  - the Space Grotesk font (`@fontsource/space-grotesk`)
+- Borders, shadows and hover effects are set per component in the theme's `components` section, so pages use ordinary MUI components with no extra styling.
+- To restyle a component everywhere, change its entry in `src/theme.js` rather than adding `sx` overrides on individual pages.
+- Use `color="primary"` for highlights. The theme draws primary icons in black, because yellow icons on white are too faint.
 
 **Hiding a page is not security.** It only controls what the frontend shows. Every backend endpoint still has to check the caller's permissions.
 
