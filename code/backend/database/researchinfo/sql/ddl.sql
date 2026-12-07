@@ -140,7 +140,7 @@ CREATE TABLE IF NOT EXISTS UserToResearch (
 ) COMMENT = "Feature: Research | Provides information on the users involved in a research project";
 
 CREATE TABLE Deliverables (
-    deliverable_id int NOT NULL UNIQUE,
+    deliverable_id INT PRIMARY KEY AUTO_INCREMENT,
     original_due TIMESTAMP NOT NULL,
     started_on TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     completion_date TIMESTAMP,
@@ -208,7 +208,9 @@ CREATE TABLE IF NOT EXISTS Authors (
     last_name VARCHAR(64),
     profession VARCHAR(64),
     active_since INT,
-    reference TEXT, 
+    reference TEXT,
+    created_by INT NOT NULL,
+    updated_by INT,
     FOREIGN KEY (created_by)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
