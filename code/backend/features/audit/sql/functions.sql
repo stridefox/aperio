@@ -22,17 +22,29 @@ BEGIN
     );
 END$$
 
-CREATE FUNCTION pii_handler_exists(p_procedure_name VARCHAR(64))
+CREATE FUNCTION pii_handler_exists(p_function_name VARCHAR(64))
 RETURNS BOOLEAN
 READS SQL DATA
-COMMENT "Feature: Logs | Checks if a PII handler procedure (name starting with 'pii_') exists in this database."
+COMMENT "Feature: Logs | Checks if a PII handler function (name starting with 'pii_') exists in this database."
 BEGIN
-    RETURN LEFT(p_procedure_name, 4) = 'pii_' AND EXISTS (
+    RETURN LEFT(p_function_name, 4) = 'pii_' AND EXISTS (
         SELECT 1 FROM information_schema.ROUTINES
             WHERE ROUTINE_SCHEMA = DATABASE()
-              AND ROUTINE_TYPE = 'PROCEDURE'
-              AND ROUTINE_NAME = p_procedure_name
+              AND ROUTINE_TYPE = 'FUNCTION'
+              AND ROUTINE_NAME = p_function_name
     );
+END$$
+
+CREATE FUNCTION pii_pattern_is_valid(p_match_pattern VARCHAR(1024))
+RETURNS BOOLEAN
+DETERMINISTIC NO SQL
+COMMENT "Feature: Logs | Checks that p_match_pattern is a non-blank regular expression MySQL can compile."
+BEGIN
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION RETURN FALSE;
+    IF p_match_pattern IS NULL OR TRIM(p_match_pattern) = '' THEN
+        RETURN FALSE;
+    END IF;
+    RETURN REGEXP_LIKE('', p_match_pattern) IS NOT NULL;
 END$$
 
 DELIMITER ;
