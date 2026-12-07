@@ -17,7 +17,7 @@ END$$
 
 CREATE FUNCTION experiment_result_json(
     p_result_value DECIMAL(10, 2),
-    p_result_value_unit VARCHAR(10),
+    p_metric VARCHAR(10),
     p_result_desc TEXT
 )
 RETURNS TEXT
@@ -26,7 +26,7 @@ COMMENT "Feature: Logs | Serialises the data columns of an ExperimentResults row
 BEGIN
     RETURN CAST(JSON_OBJECT(
         'result_value', p_result_value,
-        'result_value_unit', p_result_value_unit,
+        'metric', p_metric,
         'result_desc', p_result_desc
     ) AS CHAR);
 END$$
