@@ -139,12 +139,12 @@ CREATE TABLE IF NOT EXISTS UserToResearch (
     PRIMARY KEY (user_id, research_id)
 ) COMMENT = "Feature: Research | Provides information on the users involved in a research project";
 
-CREATE TABLE IF NOT EXISTS Deliverables (
-    deliverable_id INT AUTO_INCREMENT PRIMARY KEY,
-    original_due TIMESTAMP,
+CREATE TABLE Deliverables (
+    deliverable_id INT PRIMARY KEY AUTO_INCREMENT,
+    original_due TIMESTAMP NOT NULL,
     started_on TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     completion_date TIMESTAMP,
-    title VARCHAR(64),
+    title VARCHAR(64) NOT NULL,
     deliverable_desc TEXT,
     completion_status enum(
         "Complete",
@@ -210,9 +210,7 @@ CREATE TABLE IF NOT EXISTS Authors (
     active_since INT,
     reference TEXT,
     created_by INT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_by INT,
-    updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (created_by)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -224,14 +222,14 @@ CREATE TABLE IF NOT EXISTS Authors (
 
 CREATE TABLE IF NOT EXISTS Attribution (
     author_id INT NOT NULL,
-    author_doi VARCHAR(255) NOT NULL,
+    literature_doi VARCHAR(255) NOT NULL,
     FOREIGN KEY (author_id)
         REFERENCES Authors(author_id)
         ON UPDATE CASCADE ON DELETE CASCADE,
-    FOREIGN KEY (author_doi)
+    FOREIGN KEY (literature_doi)
         REFERENCES Literature(doi)
         ON UPDATE CASCADE ON DELETE CASCADE, 
-    PRIMARY KEY (author_id, author_doi)
+    PRIMARY KEY (author_id, literature_doi)
 ) COMMENT = "Features: Research | Maps a researcher and their work.";
 
 CREATE TABLE IF NOT EXISTS ExperimentDetails (
@@ -262,7 +260,7 @@ CREATE TABLE IF NOT EXISTS ExperimentResults (
     experiment_id INT NOT NULL,
     research_id INT NOT NULL,
     result_value DECIMAL(10, 2), 
-    result_value_unit VARCHAR(10),
+    metric VARCHAR(10),
     result_desc TEXT,
     FOREIGN KEY (experiment_id, research_id) 
         REFERENCES ExperimentDetails(experiment_id, research_id)
@@ -279,17 +277,18 @@ CREATE TABLE IF NOT EXISTS PIIPolicies (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_by INT,
     updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
-    procedure_name VARCHAR(64),
+    function_name VARCHAR(64),
+    match_pattern VARCHAR(1024),
     FOREIGN KEY (created_by)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
     FOREIGN KEY (updated_by)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE
-) COMMENT = "Feature: Logs | Policies to handle PII. 
-            The policy_description contains what the system uses to
-            recognize a PII to be redacted or tokenized. The procedure_name
-            is a handler procedure for the policy.";
+) COMMENT = "Feature: Logs | Policies to handle PII.
+            match_pattern is a regex for the values the policy applies to;
+            text that matches it is passed to function_name, the handler
+            function that returns the text redacted or masked.";
 
 CREATE TABLE IF NOT EXISTS QueryLog (
     query_id INT PRIMARY KEY AUTO_INCREMENT,
@@ -331,8 +330,9 @@ CREATE TABLE IF NOT EXISTS DataChangeLog (
 
 CREATE TABLE IF NOT EXISTS InvalidatedTokens (
     invalidatedtoken_id INT AUTO_INCREMENT PRIMARY KEY,
-    token TEXT UNIQUE, 
+    token VARCHAR(512) UNIQUE, -- TEXT can't be UNIQUE without a prefix length; JWTs here are ~240 chars
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) COMMENT = "Feature: Auth | Collects the invalidated tokens";
 
+SET FOREIGN_KEY_CHECKS = 1;
 -- TODO {@stridefox}: Think about adding a separate table for support tickets. 
