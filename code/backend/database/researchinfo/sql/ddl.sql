@@ -235,6 +235,7 @@ CREATE TABLE IF NOT EXISTS Attribution (
 CREATE TABLE IF NOT EXISTS ExperimentDetails (
     experiment_id INT AUTO_INCREMENT,
     research_id INT NOT NULL,
+    deliverable_id INT NOT NULL,
     experiment_title VARCHAR(45),
     experiment_desc TEXT,
     experiment_method TEXT,
@@ -251,6 +252,9 @@ CREATE TABLE IF NOT EXISTS ExperimentDetails (
     FOREIGN KEY (research_id)
         REFERENCES Research(research_id)
         ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (deliverable_id) 
+        REFERENCES Deliverables(deliverable_id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,    
     PRIMARY KEY (experiment_id, research_id) -- AUTO_INCREMENT column must come first
 ) COMMENT = "Feature: Research | Provides information on experiment conducted
              for a research.";
