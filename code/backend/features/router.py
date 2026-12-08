@@ -5,13 +5,57 @@ This file applies all the feature routers to the main app.
 """
 
 # Importing the necessary modules 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, Request
+from typing import Annotated
 
 # Importing from local modules
-from features.auth.router import auth_router
+from features.auth.schema.input import UserInformation
+from features.auth.services import AuthService
+from features.permission_manager import PERMISSION_MAPPER
+from core.exceptions import APIException
+from core.requesthelper import RequestIDGenerator 
+from core.security import JWTManager
+from database.researchinfo.connection import RelationalDatabaseConnection
+
+# Creating instances of the managers and dependencies
+jwt_manager = JWTManager()
+auth_service = AuthService()
+db_conn = RelationalDatabaseConnection().db_connection
+req_id = RequestIDGenerator().request_id
+
+
+def validate_user_access(
+    request: Request,
+    user_info: Annotated[UserInformation, Depends(jwt_manager.decode_jwt_token)],
+    db: db_conn,
+    request_id: req_id
+):
+    # Get the method and the route template
+    method = request.method
+    route_template = request.url.path
+    
+    # Getting the permission associated with the route and method
+    permission = PERMISSION_MAPPER.get(method, {}).get(route_template, None)
+    
+    if not permission:
+        raise APIException(
+            api_status_code = 40300,
+            api_status_message = "Permission not found",
+            request_id = request_id
+        )
+    
+    # Check if the user has the permission
+    if not auth_service.check_access_permission(user_info.role_id, permission, request_id, db):
+        raise APIException(
+            api_status_code = 40301,
+            api_status_message = "Permission denied",
+            request_id = request_id
+        )
+    
+    return user_info
 
 # Creating a router for the features
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(validate_user_access)])
 
 # Including the feature routers
-router.include_router(auth_router)
+
