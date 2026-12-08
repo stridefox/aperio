@@ -57,5 +57,6 @@ def validate_user_access(
 # Creating a router for the features
 router = APIRouter(dependencies=[Depends(validate_user_access)])
 
-# Including the feature routers
+# Including the feature routers -- Adding a new feature? Add the router here
+
 

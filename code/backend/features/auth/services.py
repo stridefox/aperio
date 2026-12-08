@@ -72,11 +72,12 @@ class AuthService(AuthInterface):
         request_id: str):
         self.auth_service_logger.info("Login request received for user: {} [{}]".format(username,request_id))
 
-        # Formatting the query
-        query = self.auth_query.VALIDATE_USER.format(username=username)
-
         # Calling the query to validate the user credentials 
-        query = self.queryagent.execute_query(db, query)
+        query = self.queryagent.execute_query(
+            db,
+            self.auth_query.VALIDATE_USER,
+            (username,)
+        )
 
         # Checking if the user exists and the password is correct
         if query and self.password_manager.verify_password(password, query.get("password")):
@@ -104,11 +105,12 @@ class AuthService(AuthInterface):
     def logout(self, token: str, db: Connection, request_id: str):
         self.auth_service_logger.info("Logout request received [{}]".format(request_id))
         
-        # Formatting the query
-        query = self.auth_query.INVALIDATE_TOKEN.format(token=token)
-        
-        # Executing the query
-        self.queryagent.execute_query(db, query)
+        # Executing the query to invalidate the token
+        self.queryagent.execute_query(
+            db,
+            self.auth_query.INVALIDATE_TOKEN,
+            (token,)
+        )
 
         # Return success 
         return ResponseModel(
@@ -141,9 +143,12 @@ class AuthService(AuthInterface):
         """
         self.auth_service_logger.info("Invalidating old token and issuing new one. [{}]".format(request_id))
        
-        # Formatting and executing the query to invalidate the old token
-        query = self.auth_query.INVALIDATE_TOKEN.format(token=old_token)
-        self.queryagent.execute_query(db, query)
+        # Executing the query to invalidate the old token
+        self.queryagent.execute_query(
+            db,
+            self.auth_query.INVALIDATE_TOKEN,
+            (old_token,)
+        )
 
         # Returning the newly issued token response
         return ResponseModel(
@@ -209,11 +214,12 @@ class AuthService(AuthInterface):
         """
         self.auth_service_logger.info("Checking if the token has been invalidated.")
 
-        # Formatting the query
-        query = self.auth_query.CHECK_INVALID.format(token=token)
-
         # Passing the query and the input data 
-        query = self.queryagent.execute_query(db, query)
+        query = self.queryagent.execute_query(
+            db,
+            self.auth_query.CHECK_INVALID,
+            (token,)
+        )
 
         # Checking if the token is present in the invalidated tokens table
         if query and query.get("is_present"):
@@ -244,11 +250,12 @@ class AuthService(AuthInterface):
             .format(role_id, permission_id, request_id)
         )
 
-        # Formatting the query
-        query = self.auth_query.CHECK_ROLE_PERMISSION.format(role_id=role_id, permission_id=permission_id)
-
         # Passing the query and the input data 
-        query = self.queryagent.execute_query(db, query)
+        query = self.queryagent.execute_query(
+            db,
+            self.auth_query.CHECK_ROLE_PERMISSION,
+            (role_id, permission_id)
+        )
 
         # Checking if the role has the permission
         if query and query.get("is_present"):

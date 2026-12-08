@@ -13,19 +13,19 @@ class AuthQuery:
       Users.password,
       Users.is_active
     FROM Users 
-        WHERE Users.username = '{username}'
+        WHERE Users.username = %s
     """
 
     INVALIDATE_TOKEN = """
     INSERT INTO InvalidatedTokens(token) VALUES 
-    ('{token}')
+    (%s)
     """
 
     CHECK_INVALID = """
     SELECT CASE 
         WHEN EXISTS (
             SELECT * FROM InvalidatedTokens 
-                WHERE token = '{token}')
+                WHERE token = %s)
         THEN TRUE 
         ELSE FALSE 
         END AS is_present
@@ -34,8 +34,8 @@ class AuthQuery:
     CHECK_ROLE_PERMISSION = """
     SELECT CASE 
         WHEN EXISTS (
-            SELECT * FROM RoleToPermissions 
-                WHERE role_id = {role_id} AND permission_id = {permission_id})
+            SELECT * FROM RolesToPermissions 
+                WHERE role_id = %s AND permission_id = %s)
         THEN TRUE 
         ELSE FALSE 
         END AS is_present
