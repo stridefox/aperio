@@ -7,9 +7,9 @@ CREATE TRIGGER experimentdetails_fill
 BEFORE INSERT ON ExperimentDetails
 FOR EACH ROW
 BEGIN
-    SET NEW.created_by = CURRENT_USER();
+    SET NEW.created_by = COALESCE(NEW.created_by, @aperio_user_id);
     SET NEW.updated_at = CURRENT_TIMESTAMP;
-    SET NEW.updated_by = CURRENT_USER();
+    SET NEW.updated_by = COALESCE(@aperio_user_id, NEW.updated_by);
     IF (validate_title(NEW.experiment_title) = FALSE) THEN
         SET NEW.experiment_title = CONCAT('[Retitled Experiment] @', CURRENT_TIMESTAMP);
     END IF;
@@ -30,7 +30,7 @@ BEGIN
         SET NEW.experiment_title = CONCAT('[Retitled Experiment] @', CURRENT_TIMESTAMP);
     END IF;
     SET NEW.updated_at = CURRENT_TIMESTAMP;
-    SET NEW.updated_by = CURRENT_USER();
+    SET NEW.updated_by = COALESCE(@aperio_user_id, NEW.updated_by);
 END$$
 
 CREATE TRIGGER experimentresults_create
@@ -41,9 +41,6 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT =
             'INVALID METRIC PROVIDED.';
     END IF;
-    SET NEW.created_by = CURRENT_USER();
-    SET NEW.updated_at = CURRENT_TIMESTAMP;
-    SET NEW.updated_by = CURRENT_USER();
 END$$
 
 CREATE TRIGGER experimentresults_update
@@ -54,8 +51,6 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT =
             'INVALID METRIC PROVIDED.';
     END IF;
-    SET NEW.updated_at = CURRENT_TIMESTAMP;
-    SET NEW.updated_by = CURRENT_USER();
 END$$
 
 

@@ -140,7 +140,7 @@ CREATE TABLE IF NOT EXISTS UserToResearch (
 ) COMMENT = "Feature: Research | Provides information on the users involved in a research project";
 
 CREATE TABLE Deliverables (
-    deliverable_id int NOT NULL UNIQUE,
+    deliverable_id INT PRIMARY KEY AUTO_INCREMENT,
     original_due TIMESTAMP NOT NULL,
     started_on TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     completion_date TIMESTAMP,
@@ -208,7 +208,9 @@ CREATE TABLE IF NOT EXISTS Authors (
     last_name VARCHAR(64),
     profession VARCHAR(64),
     active_since INT,
-    reference TEXT, 
+    reference TEXT,
+    created_by INT NOT NULL,
+    updated_by INT,
     FOREIGN KEY (created_by)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -275,17 +277,18 @@ CREATE TABLE IF NOT EXISTS PIIPolicies (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_by INT,
     updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
-    procedure_name VARCHAR(64),
+    function_name VARCHAR(64),
+    match_pattern VARCHAR(1024),
     FOREIGN KEY (created_by)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
     FOREIGN KEY (updated_by)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE
-) COMMENT = "Feature: Logs | Policies to handle PII. 
-            The policy_description contains what the system uses to
-            recognize a PII to be redacted or tokenized. The procedure_name
-            is a handler procedure for the policy.";
+) COMMENT = "Feature: Logs | Policies to handle PII.
+            match_pattern is a regex for the values the policy applies to;
+            text that matches it is passed to function_name, the handler
+            function that returns the text redacted or masked.";
 
 CREATE TABLE IF NOT EXISTS QueryLog (
     query_id INT PRIMARY KEY AUTO_INCREMENT,
