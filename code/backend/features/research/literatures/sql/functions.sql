@@ -32,6 +32,6 @@ RETURNS BOOLEAN
 DETERMINISTIC NO SQL
 COMMENT "Feature: Research | Validate as either URL or from list of valid sources: print journal, book, conference paper."
 BEGIN
-    RETURN TRIM(LOWER(source)) IN ('print journal', 'book', 'conference paper') OR TRIM(source) REGEXP '[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)';
+    RETURN TRIM(LOWER(source)) IN ('print journal', 'book', 'conference paper') OR TRIM(source) REGEXP '[-a-zA-Z0-9@:%._\\+~#=]{1,256}\\.[a-zA-Z0-9()]{1,6}\\b([-a-zA-Z0-9()@:%_\\+.~#?&//=]*)';
 END$$
 DELIMITER ; 
