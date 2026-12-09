@@ -20,10 +20,3 @@ class InvalidInput(APIException):
     """
     api_status_code = 40000
     api_status_message = "Invalid input data for research resource"
-
-class UnauthorizedAccess(APIException):
-    """
-    Raised when a user attempts to access a research resource without proper authorization.
-    """
-    api_status_code = 40300
-    api_status_message = "Unauthorized access to research resource"        

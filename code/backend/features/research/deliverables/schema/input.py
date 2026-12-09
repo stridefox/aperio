@@ -24,18 +24,18 @@ class CreateDeliverableDetails(Deliverable):
     Create a new deliverable for a research project.
     
     Args:
-    original_due (datetime): The original due date of the deliverable.
-    started_on (datetime): The start date of the deliverable.
-    completion_date (datetime): The completion date of the deliverable. May be null.
-    title (str): Deliverable title.
-    deliverable_desc (str): Description/overview.
-    completion_status (Literal[
-        "Complete",
-        "In-progress",
-        "Not started", 
-        "Abandoned"
-    ])
-    notes (str): Further notes. Some changes made by triggered procedures are listed here.
+        original_due (datetime): The original due date of the deliverable.
+        started_on (datetime): The start date of the deliverable.
+        completion_date (datetime): The completion date of the deliverable. May be null.
+        title (str): Deliverable title.
+        deliverable_desc (str): Description/overview.
+        completion_status (Literal[
+            "Complete",
+            "In-progress",
+            "Not started", 
+            "Abandoned"
+        ])
+        notes (str): Further notes. Some changes made by triggered procedures are listed here.
     
     """
     original_due: datetime
