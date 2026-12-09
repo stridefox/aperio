@@ -7,7 +7,7 @@ from pymysql.connections import Connection
 from typing import Protocol, runtime_checkable, TextIO
 
 from core.response_model import ResponseModel
-from features.research.experiments.schema.response import ExperimentResponse
+from features.research.experiments.schema.response import ExperimentResponse, ExperimentQueryResponse
 
 
 @runtime_checkable
@@ -20,7 +20,7 @@ class ExperimentInterface(Protocol):
         """
         ...
 
-    def create_experiment(self, db: Connection, experiment_id: int, deliverable_id: int, research_data: dict) -> ResponseModel[ExperimentResponse]:
+    def create_experiment(self, db: Connection, experiment_id: int, deliverable_id: int, research_data: dict) -> ResponseModel:
         """
         Validate input and create experiment entry.
 
@@ -32,7 +32,7 @@ class ExperimentInterface(Protocol):
     
         """
 
-    def get_experiment(self, db: Connection, experiment_id: int, deliverable_id: int) -> ExperimentResponse:
+    def get_experiment(self, db: Connection, experiment_id: int, deliverable_id: int) -> ResponseModel[ExperimentResponse]:
         """
         Return experiment details.
 
@@ -43,7 +43,7 @@ class ExperimentInterface(Protocol):
         
         """
 
-    def update_experiment(self, db: Connection, experiment_id: int, research_data: dict) -> ResponseModel[ExperimentResponse]:
+    def update_experiment(self, db: Connection, experiment_id: int, research_data: dict) -> ResponseModel:
         """
         Validate input and edit experiment details entry.
 
@@ -55,7 +55,7 @@ class ExperimentInterface(Protocol):
            
         """
 
-    def delete_experiment(self, db: Connection, experiment_id: int, deliverable_id: int) -> ResponseModel[ExperimentResponse]:
+    def delete_experiment(self, db: Connection, experiment_id: int, deliverable_id: int) -> ResponseModel:
         """
         Delete experiment entry.
 
@@ -79,7 +79,7 @@ class ExperimentInterface(Protocol):
         
         """
 
-    def create_new_experiment_result(self, db: Connection, experiment_id: int, input_data: dict) -> ResponseModel[ExperimentResponse]:
+    def create_new_experiment_result(self, db: Connection, experiment_id: int, input_data: dict) -> ResponseModel:
         """
         Add a new result.
 
@@ -91,7 +91,7 @@ class ExperimentInterface(Protocol):
            
         """
 
-    def edit_experiment_result(self, db: Connection, experiment_id: int, new_data: dict, where: str) -> ResponseModel[ExperimentResponse]:
+    def edit_experiment_result(self, db: Connection, experiment_id: int, new_data: dict, where: str) -> ResponseModel:
         """
         Edit experiment-specific results where where_clause = true.
 
@@ -103,7 +103,7 @@ class ExperimentInterface(Protocol):
             where_clause (str):
         """
 
-    def delete_experiment_result(self, db: Connection, where: str) -> ResponseModel:
+    def delete_experiment_result(self, db: Connection, experiment_id: int, deliverable_id: int, where: str) -> ResponseModel[ExperimentResponse]:
         """
         Deletes entries where where_clause = true.
 
@@ -114,21 +114,13 @@ class ExperimentInterface(Protocol):
             where_clause (str): Predicate.
         """ 
 
-    def query_result_data(self, db: Connection, query: str) -> ResponseModel[ExperimentResponse]:
+    def query_result_data(self, db: Connection, experiment_id: int, deliverable_id: int, query: str) -> ResponseModel[ExperimentQueryResponse]:
         """
-        Run queries on all result_data. 
+        Run queries on all result_data in . 
 
         Args:
             db (Connection): The database connection object.
             query (str): SQL query        
         """    
     
-    def experiment_results_to_table(self, db: Connection, experiment_id: int) -> ResponseModel[ExperimentResponse]:
-        """
-        TENTATIVE: format results of single experiment as one table.
-
-        Args:
-            db (Connection): The database connection object.
-            experiment_id (int): The identifier of the relevant experiment.
-            deliverable_id (int): The unique identifier of the relevant deliverable.         
-        """                          
+   

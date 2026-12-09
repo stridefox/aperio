@@ -20,3 +20,10 @@ class InvalidInput(APIException):
     """
     api_status_code = 40000
     api_status_message = "Invalid input data for research resource"
+
+class CaughtInjectionlikeBehavior(APIException):
+    """
+    Raised when the input data looks like a sql injection.
+    """
+    api_status_code = 40300
+    api_status_message = "Invalid input data for research resource"    
