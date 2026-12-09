@@ -33,7 +33,7 @@ def validate_user_access(
 ):
     # Get the method and the route template
     method = request.method
-    route_template = request.url.path
+    route_template = request.scope["route"].path
     
     # Getting the permission associated with the route and method
     permission = PERMISSION_MAPPER.get(method, {}).get(route_template, None)

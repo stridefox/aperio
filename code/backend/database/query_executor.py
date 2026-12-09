@@ -10,9 +10,22 @@ from pymysql.cursors import DictCursor
 
 # Importing from local modules 
 from core.exceptions import APIException
+from core.logging import Logger
+
+logger = Logger("query_executor").initialize_logger()
 
 
 class QueryExecutor: 
+    def _to_api_exception(self, error: Error) -> APIException:
+        code = error.args[0] if error.args else None
+
+        # SIGNALs in the SQL routines use API status codes (e.g. 40011) as MYSQL_ERRNO
+        if isinstance(code, int) and 40000 <= code < 60000:
+            return APIException(api_status_code = code, api_status_message = error.args[1])
+
+        logger.error("Database error: {}".format(error))
+        return APIException(api_status_code = 50000, api_status_message = "Database error")
+
     def execute_query(
         self,
         db_connection: Connection,
@@ -54,10 +67,7 @@ class QueryExecutor:
                 result = cursor.fetchone()
                 return result
             except Error as e:
-                raise APIException(
-                    api_status_code = int(e.args[0]),  
-                    api_status_message = e.args[1]
-                )
+                raise self._to_api_exception(e)
 
     def _retrieve_multiple_records(
         self,
@@ -78,10 +88,7 @@ class QueryExecutor:
                 cursor.execute(query, params)
                 result = cursor.fetchall()
             except Error as e:
-                raise APIException(
-                    api_status_code = int(e.args[0]), 
-                    api_status_message = e.args[1]
-                )
+                raise self._to_api_exception(e)
 
             return result
 
@@ -104,10 +111,7 @@ class QueryExecutor:
                 cursor.callproc(procedure_query, params)
 
             except Error as e:
-                raise APIException(
-                    api_status_code = int(e.args[0]), 
-                    api_status_message = e.args[1]
-                )
+                raise self._to_api_exception(e)
 
     def execute_function(
         self,
@@ -129,7 +133,4 @@ class QueryExecutor:
                 result = cursor.fetchone()
                 return result
             except Error as e:
-                raise APIException(
-                    api_status_code = int(e.args[0]),
-                    api_status_message = e.args[1]
-                )
+                raise self._to_api_exception(e)
