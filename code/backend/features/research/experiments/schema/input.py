@@ -33,18 +33,8 @@ class CreateExperimentDetails(ExperimentDetails):
     experiment_desc: str
     experiment_method: str
 
-class ModifyExperimentDetails(ExperimentDetails):
-    """
-    Abstract class for modifying data based on the provided where clause and column name.
 
-    Args: 
-    where_clause (str): Stores the where clause for the update operation.
-    column_name (dict): Stores the name of the columns to be updated.
-    """
-    where_clause: str
-    column_name: dict
-
-class ModifyExperimentData(ExperimentDetails):
+class UpdateExperimentData(ExperimentDetails):
     """
     Abstract class for modifying data based on the provided where clause and column name.
 
@@ -57,7 +47,7 @@ class ModifyExperimentData(ExperimentDetails):
     column_name: str
     new_value: dict
 
-class ModifyExperimentData(ExperimentDetails):
+class DeleteExperimentData(ExperimentDetails):
     """
     Abstract class for modifying data based on the provided where clause and column name.
 
