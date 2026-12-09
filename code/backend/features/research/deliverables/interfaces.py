@@ -36,12 +36,12 @@ class DeliverableInterface(Protocol):
         """
 
 
-    def assign_task(self, db: Connection, deliverable_id: int, user_id int) -> ResponseModel[DeliverableResponse]:
+    def assign_task(self, db: Connection, deliverable_id: int, user_id: int) -> ResponseModel[DeliverableResponse]:
         """
         Assign a deliverable to a user.
         """
 
-    def deassign_task(self, db: Connection, deliverable_id: int, user_id int) -> ResponseModel[DeliverableResponse]:
+    def deassign_task(self, db: Connection, deliverable_id: int, user_id: int) -> ResponseModel[DeliverableResponse]:
         """
         Remove the assignment of a deliverable from a user.
         """
