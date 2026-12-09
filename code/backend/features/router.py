@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Request
 from typing import Annotated
 
 # Importing from local modules
+from features.audit.router import audit_router
 from features.auth.schema.input import UserInformation
 from features.auth.services import AuthService
 from features.permission_manager import PERMISSION_MAPPER
@@ -58,5 +59,6 @@ def validate_user_access(
 router = APIRouter(dependencies=[Depends(validate_user_access)])
 
 # Including the feature routers -- Adding a new feature? Add the router here
+router.include_router(audit_router)
 
 
