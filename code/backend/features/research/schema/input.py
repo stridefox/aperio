@@ -50,21 +50,21 @@ class  UpdateResearchProject (ResearchProject):
     Args:
         research_id (int): Stores the research id of the project.
         column_values (dict): Contains the columns and their new values to update the research project with.
-        new_values (dict): Contains the new values to update the research project with.
+        where_clause (str): Specifies the condition to identify which research project(s) to update.
     """
-    column_values: dict
     new_values: dict
+    where_clause: str
   
 
 class  DeleteResearchProject (ResearchProject):
     """
-    Deletes an existing research project.
+    Deletes from an existing research project.
 
     Args:
         research_id (int): Stores the research id of the project.
-        column_values (dict): Contains the columns to delete FROM
+        column_values (list): Contains the columns to delete FROM
         where_clause (str): Specifies the condition to identify which research project(s) to delete.
     """  
-    column_values: dict
+    column_values: list
     where_clause: str
     
