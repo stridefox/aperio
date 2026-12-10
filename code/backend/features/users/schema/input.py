@@ -5,8 +5,11 @@ This file contains the input schemas for the users feature.
 """
 
 # Importing the necessary modules
-from pydantic import BaseModel, SecretStr
+from pydantic import BaseModel, SecretStr, field_validator
 from typing import Optional
+
+# Importing from local modules
+from features.users.exceptions import InvalidUserType
 
 class UserDetails(BaseModel):
     """
@@ -29,7 +32,14 @@ class UserDetails(BaseModel):
     first_name: str 
     last_name: str 
     user_type: str 
-    is_active: bool 
+    is_active: bool = True
     role_id: int 
     supervisor_id: Optional[int] = None 
-    
+    created_by: Optional[int] = None
+
+    @field_validator('user_type')
+    @classmethod
+    def validate_user_type(cls, v):
+        if v not in ['Human', 'AI Agent']:
+            raise InvalidUserType()
+        return v

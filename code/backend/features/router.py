@@ -13,6 +13,7 @@ from features.audit.router import audit_router
 from features.auth.schema.input import UserInformation
 from features.auth.services import AuthService
 from features.permission_manager import PERMISSION_MAPPER
+from features.users.router import user_router
 from core.exceptions import APIException
 from core.requesthelper import RequestIDGenerator 
 from core.security import JWTManager
@@ -53,12 +54,13 @@ def validate_user_access(
             request_id = request_id
         )
     
-    return user_info
+    request.state.user_info = user_info
 
 # Creating a router for the features
 router = APIRouter(dependencies=[Depends(validate_user_access)])
 
 # Including the feature routers -- Adding a new feature? Add the router here
 router.include_router(audit_router)
+router.include_router(user_router)
 
 
