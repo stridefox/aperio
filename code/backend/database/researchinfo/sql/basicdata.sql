@@ -44,15 +44,41 @@ INSERT INTO PIIPolicies (policy_title, policy_description, function_name, match_
      'pii_mask_intl_phone_numbers',
      '\\+[1-9]', 1);
 
--- permission_id values must match features/permission_manager.py. TODO: assumes user 1 and roles 1 (Admin) and 2 (Auditor) exist.
-INSERT INTO Permissions (permission_id, permission_name, permission_description, created_by) VALUES
-    (1, 'view_audit_logs', 'Read the query log, data change log and PII policies.', 1),
-    (2, 'manage_pii_policies', 'Create, update and delete PII policies.', 1),
-    (3, 'view_users', 'List and view user accounts.', 1),
-    (4, 'manage_users', 'Add users, reset their passwords, and suspend or remove them.', 1);
+-- Endpoint permissions. permission_id is set explicitly so it matches the PERM_* values in .env (core/config.py PermissionSettings).
+-- All are critical: an endpoint depends on each one, so they cannot be deleted directly.
+INSERT INTO Permissions (permission_id, permission_name, permission_description, is_critical, created_by) VALUES
+    (1,  'create_user',          'Create a new user. (POST /users/add)', TRUE, 1),
+    (2,  'update_user_password', 'Update a user''s password. (PUT /users/update/password)', TRUE, 1),
+    (3,  'suspend_user',         'Suspend a user account. (PUT /users/suspend)', TRUE, 1),
+    (4,  'delete_user',          'Remove a user. (DELETE /users/remove)', TRUE, 1),
+    (5,  'view_all_users',       'View every user. (GET /users/view/all)', TRUE, 1),
+    (6,  'view_user',            'View a single user. (GET /users/view/{user_id})', TRUE, 1),
+    (7,  'view_all_permissions', 'View every permission. (GET /permissions/view/all)', TRUE, 1),
+    (8,  'create_role',          'Create a new role and assign its permissions. (POST /roles/add)', TRUE, 1),
+    (9,  'view_all_roles',       'View every role. (GET /roles/view/all)', TRUE, 1),
+    (10, 'delete_role',          'Delete a role. (DELETE /roles/delete/{role_id})', TRUE, 1),
+    (11, 'view_audit_logs',      'Read the query log, data change log and PII policies. (GET /audit/...)', TRUE, 1),
+    (12, 'manage_pii_policies',  'Create, update and delete PII policies. (POST/PUT/DELETE /audit/pii-policies)', TRUE, 1);
 
+-- Admin role. role_id is set explicitly so the mappings below and the first admin user (Users.role_id) can refer to it.
+-- created_by is NULL because the role must exist before any user can be created.
+INSERT INTO Roles (role_id, role_title, role_description, is_critical, created_by) VALUES
+    (1, 'Admin', 'Full access to every endpoint of the platform.', TRUE, NULL);
+
+-- Grants the Admin role every endpoint permission above except view_audit_logs, which is the Auditor's.
 INSERT INTO RolesToPermissions (role_id, permission_id, created_by) VALUES
-    (2, 1, 1),
-    (1, 2, 1),
-    (1, 3, 1),
-    (1, 4, 1);
+    (1, 1,  1),
+    (1, 2,  1),
+    (1, 3,  1),
+    (1, 4,  1),
+    (1, 5,  1),
+    (1, 6,  1),
+    (1, 7,  1),
+    (1, 8,  1),
+    (1, 9,  1),
+    (1, 10, 1),
+    (1, 12, 1);
+
+-- TODO: assumes role 2 (Auditor) exists; only Admin is seeded above.
+INSERT INTO RolesToPermissions (role_id, permission_id, created_by) VALUES
+    (2, 11, 1);

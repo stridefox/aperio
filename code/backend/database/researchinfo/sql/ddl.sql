@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS Roles (
     is_critical BOOLEAN NOT NULL DEFAULT FALSE, 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, 
     created_by INT,
-    updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP, 
+    updated_at TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP, 
     updated_by INT,
     FOREIGN KEY (created_by)
         REFERENCES Users(user_id)

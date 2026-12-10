@@ -54,3 +54,48 @@ class SecuritySettings(BaseSettings):
     JWT_SECRET_KEY: str = Field(min_length = 32)
     JWT_ALGORITHM: Literal["HS256", "HS384", "HS512"] = "HS256"
     JWT_EXPIRY_TIME: int = Field(gt = 0)
+
+class PermissionSettings(BaseSettings):
+    """
+    Provides the permission ID required by each endpoint, from environment
+    variables. Each value is a permission_id in the Permissions table.
+
+    Attributes:
+        PERM_CREATE_USER (int): POST /users/add
+        PERM_UPDATE_USER_PASSWORD (int): PUT /users/update/password
+        PERM_SUSPEND_USER (int): PUT /users/suspend
+        PERM_DELETE_USER (int): DELETE /users/remove
+        PERM_VIEW_ALL_USERS (int): GET /users/view/all
+        PERM_VIEW_USER (int): GET /users/view/{user_id}
+        PERM_VIEW_ALL_PERMISSIONS (int): GET /permissions/view/all
+        PERM_CREATE_ROLE (int): POST /roles/add
+        PERM_VIEW_ALL_ROLES (int): GET /roles/view/all
+        PERM_DELETE_ROLE (int): DELETE /roles/delete/{role_id}
+        PERM_VIEW_AUDIT_LOGS (int): GET /audit/...
+        PERM_MANAGE_PII_POLICIES (int): POST/PUT/DELETE /audit/pii-policies
+    """
+    model_config = SettingsConfigDict(
+        env_file=".env", 
+        env_file_encoding="utf-8", 
+        extra = "ignore"
+    )
+
+    # Feature: User Management
+    PERM_CREATE_USER: int = Field(gt = 0)
+    PERM_UPDATE_USER_PASSWORD: int = Field(gt = 0)
+    PERM_SUSPEND_USER: int = Field(gt = 0)
+    PERM_DELETE_USER: int = Field(gt = 0)
+    PERM_VIEW_ALL_USERS: int = Field(gt = 0)
+    PERM_VIEW_USER: int = Field(gt = 0)
+
+    # Feature: Permission Management
+    PERM_VIEW_ALL_PERMISSIONS: int = Field(gt = 0)
+
+    # Feature: Role Management
+    PERM_CREATE_ROLE: int = Field(gt = 0)
+    PERM_VIEW_ALL_ROLES: int = Field(gt = 0)
+    PERM_DELETE_ROLE: int = Field(gt = 0)
+
+    # Feature: Audit
+    PERM_VIEW_AUDIT_LOGS: int = Field(gt = 0)
+    PERM_MANAGE_PII_POLICIES: int = Field(gt = 0)

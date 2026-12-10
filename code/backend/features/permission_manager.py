@@ -4,34 +4,40 @@
 Implements the permission manager to manage permissions associated with a feature
 """
 
-# TODO: Implement a config class that would get the permissions from a .env file 
-# and map that here with the endpoint.
-VIEW_AUDIT_LOGS = 1
-MANAGE_PII_POLICIES = 2
-VIEW_USERS = 3
-MANAGE_USERS = 4
+# Importing from local modules
+from core.config import PermissionSettings
 
-PERMISSION_MAPPER = {
+# Loading the permission IDs from the .env file
+permissions = PermissionSettings()
+
+# Maps each HTTP method and route template to the permission it requires.
+# Keys must match request.scope["route"].path, i.e. the full path including
+# the router prefix, with path parameters left as {name}.
+PERMISSION_MAPPER: dict[str, dict[str, int]] = {
     "GET": {
-        "/audit/query-logs": VIEW_AUDIT_LOGS,
-        "/audit/query-logs/{query_id}": VIEW_AUDIT_LOGS,
-        "/audit/data-changes": VIEW_AUDIT_LOGS,
-        "/audit/pii-policies": VIEW_AUDIT_LOGS,
-        "/audit/pii-policies/{policy_id}": VIEW_AUDIT_LOGS,
-        "/users/view/all": VIEW_USERS,
-        "/users/view/{user_id}": VIEW_USERS,
+        "/audit/query-logs": permissions.PERM_VIEW_AUDIT_LOGS,
+        "/audit/query-logs/{query_id}": permissions.PERM_VIEW_AUDIT_LOGS,
+        "/audit/data-changes": permissions.PERM_VIEW_AUDIT_LOGS,
+        "/audit/pii-policies": permissions.PERM_VIEW_AUDIT_LOGS,
+        "/audit/pii-policies/{policy_id}": permissions.PERM_VIEW_AUDIT_LOGS,
+        "/users/view/all": permissions.PERM_VIEW_ALL_USERS,
+        "/users/view/{user_id}": permissions.PERM_VIEW_USER,
+        "/permissions/view/all": permissions.PERM_VIEW_ALL_PERMISSIONS,
+        "/roles/view/all": permissions.PERM_VIEW_ALL_ROLES,
     },
     "POST": {
-        "/audit/pii-policies": MANAGE_PII_POLICIES,
-        "/users/add": MANAGE_USERS,
+        "/audit/pii-policies": permissions.PERM_MANAGE_PII_POLICIES,
+        "/users/add": permissions.PERM_CREATE_USER,
+        "/roles/add": permissions.PERM_CREATE_ROLE,
     },
     "PUT": {
-        "/audit/pii-policies/{policy_id}": MANAGE_PII_POLICIES,
-        "/users/update/password": MANAGE_USERS,
-        "/users/suspend": MANAGE_USERS,
+        "/audit/pii-policies/{policy_id}": permissions.PERM_MANAGE_PII_POLICIES,
+        "/users/update/password": permissions.PERM_UPDATE_USER_PASSWORD,
+        "/users/suspend": permissions.PERM_SUSPEND_USER,
     },
     "DELETE": {
-        "/audit/pii-policies/{policy_id}": MANAGE_PII_POLICIES,
-        "/users/remove": MANAGE_USERS,
+        "/audit/pii-policies/{policy_id}": permissions.PERM_MANAGE_PII_POLICIES,
+        "/users/remove": permissions.PERM_DELETE_USER,
+        "/roles/delete/{role_id}": permissions.PERM_DELETE_ROLE,
     }
 }

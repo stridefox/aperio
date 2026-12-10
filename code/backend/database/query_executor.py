@@ -112,6 +112,27 @@ class QueryExecutor:
 
             return result
 
+    def execute_multiple_queries(
+        self,
+        db_connection: Connection,
+        queries: list[str],
+        params: list[tuple] = []
+    ):
+        """
+        Executes multiple queries in the database.
+
+        Args:
+            db_connection (Connection): The database connection object.
+            queries (list[str]): The list of SQL queries to be executed.
+            params (list[tuple]): The list of parameter values to bind to the queries.
+        """
+        with db_connection.cursor(DictCursor) as cursor:
+            try:
+                for query, param in zip(queries, params):
+                    cursor.execute(query, param)
+            except Error as e:
+                raise self._to_api_exception(e)
+
     def execute_procedure(
         self,
         db_connection: Connection,
