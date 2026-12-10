@@ -201,6 +201,10 @@ class AuthService(AuthInterface):
         else:
             return self._valid_token_retained_response(renewed_token, request_id)
 
+    def is_user_active(self, username: str, db: Connection) -> bool:
+        query = self.queryagent.execute_query(db, self.auth_query.CHECK_ACTIVE, (username,))
+        return bool(query and query.get("is_active"))
+
     def check_invalid_token(self, token: str, db: Connection):
         """
         Check if the token has been invalidated.

@@ -7,9 +7,11 @@ import LoginPage from './pages/LoginPage'
 import MainMenuPage from './pages/MainMenuPage'
 import NotFoundPage from './pages/NotFoundPage'
 import PlaceholderPage from './pages/PlaceholderPage'
+import UsersPage from './pages/admin/UsersPage'
 import AuditLogPage from './pages/audit/AuditLogPage'
 
 const PAGE_COMPONENTS = {
+  '/admin/users': UsersPage,
   '/audit': AuditLogPage,
 }
 

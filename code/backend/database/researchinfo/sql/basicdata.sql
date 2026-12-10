@@ -47,8 +47,12 @@ INSERT INTO PIIPolicies (policy_title, policy_description, function_name, match_
 -- permission_id values must match features/permission_manager.py. TODO: assumes user 1 and roles 1 (Admin) and 2 (Auditor) exist.
 INSERT INTO Permissions (permission_id, permission_name, permission_description, created_by) VALUES
     (1, 'view_audit_logs', 'Read the query log, data change log and PII policies.', 1),
-    (2, 'manage_pii_policies', 'Create, update and delete PII policies.', 1);
+    (2, 'manage_pii_policies', 'Create, update and delete PII policies.', 1),
+    (3, 'view_users', 'List and view user accounts.', 1),
+    (4, 'manage_users', 'Add users, reset their passwords, and suspend or remove them.', 1);
 
 INSERT INTO RolesToPermissions (role_id, permission_id, created_by) VALUES
     (2, 1, 1),
-    (1, 2, 1);
+    (1, 2, 1),
+    (1, 3, 1),
+    (1, 4, 1);

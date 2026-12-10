@@ -11,7 +11,7 @@ from core.requesthelper import RequestIDGenerator
 from database.researchinfo.connection import RelationalDatabaseConnection
 from features.auth.schema.input import UserInformation
 from features.auth.schema.response import TokenResponse
-from features.auth.exceptions import InvalidToken, TokenExpired
+from features.auth.exceptions import AccountSuspended, InvalidToken, TokenExpired
 
 # Importing the necessary modules
 import jwt
@@ -136,7 +136,13 @@ class JWTManager:
                 )
 
                 # Validating the payload
-                return UserInformation.model_validate(payload)
+                user_info = UserInformation.model_validate(payload)
+
+                # A suspended or deleted user's tokens stop working straight away
+                if not AuthService().is_user_active(user_info.username, db):
+                    raise AccountSuspended(request_id = request_id)
+
+                return user_info
 
         except jwt.ExpiredSignatureError:
             raise TokenExpired(request_id = request_id)
@@ -173,6 +179,9 @@ class JWTManager:
 
             # Validating the payload
             user_info = UserInformation.model_validate(payload)
+
+            if not AuthService().is_user_active(user_info.username, db):
+                raise AccountSuspended(request_id = request_id)
 
             # Checking if the token is expired 
             if datetime.now(tz=timezone.utc) >= datetime.fromtimestamp(payload["exp"], tz=timezone.utc):

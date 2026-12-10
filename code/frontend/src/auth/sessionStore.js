@@ -4,6 +4,7 @@ import { TOKEN_KEY, clearToken, getStoredToken, isTokenExpired, storeToken } fro
 export const SessionEndReason = {
   EXPIRED: 'expired',
   INVALID: 'invalid',
+  SUSPENDED: 'suspended',
 }
 
 // The single source of truth for the session. Only auth/session.js should change it.

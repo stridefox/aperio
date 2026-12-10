@@ -6,9 +6,14 @@ import { SessionEndReason, sessionStore } from './sessionStore'
 const NO_RETRY_URLS = ['/auth/login', '/auth/refresh']
 
 function reasonFor(error) {
-  return getErrorCode(error) === ApiCode.TOKEN_EXPIRED
-    ? SessionEndReason.EXPIRED
-    : SessionEndReason.INVALID
+  switch (getErrorCode(error)) {
+    case ApiCode.TOKEN_EXPIRED:
+      return SessionEndReason.EXPIRED
+    case ApiCode.ACCOUNT_SUSPENDED:
+      return SessionEndReason.SUSPENDED
+    default:
+      return SessionEndReason.INVALID
+  }
 }
 
 export async function login(username, password) {

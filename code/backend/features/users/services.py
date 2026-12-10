@@ -11,10 +11,11 @@ from pymysql.connections import Connection
 from typing import Optional
 
 # Importing from local modules 
+from core.exceptions import APIException
 from core.logging import Logger
 from core.response_model import ResponseModel, APIResponse
 from core.security import PasswordManager
-from database.query_executor import QueryExecutor
+from database.query_executor import DUPLICATE_ENTRY, MISSING_REFERENCE, ROW_REFERENCED, QueryExecutor
 from features.users.exceptions import (
     UserDeleteError,
     UserNotDefined,
@@ -68,23 +69,33 @@ class UserService(UserInterface):
             user_details.password.get_secret_value()
         )
 
+        actor_id = self._actor_id(actor_username, db, request_id)
+
         # Calling the query to insert user information to the database
-        self.queryagent.execute_query(
-            db_connection = db, 
-            query = self.user_query.INSERT_USER, 
-            params = (
-                user_details.username,
-                hashed_password, 
-                user_details.email, 
-                user_details.first_name, 
-                user_details.last_name, 
-                user_details.user_type,
-                user_details.is_active,
-                user_details.role_id,
-                user_details.supervisor_id,
-                self._actor_id(actor_username, db, request_id)
+        try:
+            self.queryagent.execute_query(
+                db_connection = db, 
+                query = self.user_query.INSERT_USER, 
+                params = (
+                    user_details.username,
+                    hashed_password, 
+                    user_details.email, 
+                    user_details.first_name, 
+                    user_details.last_name, 
+                    user_details.user_type,
+                    user_details.is_active,
+                    user_details.role_id,
+                    user_details.supervisor_id,
+                    actor_id
+                )
             )
-        )
+        except APIException as error:
+            if error.api_status_code == DUPLICATE_ENTRY:
+                error.api_status_message = "A user with this username or email already exists."
+            elif error.api_status_code == MISSING_REFERENCE:
+                error.api_status_message = "The role or supervisor doesn't exist."
+            error.request_id = request_id
+            raise
 
         # Fetching the newly created user record (by ID, since the insert trigger trims the username)
         query = self.queryagent.execute_query(
@@ -224,11 +235,20 @@ class UserService(UserInterface):
             raise UserDeleteError(request_id = request_id)
 
         # Calling the query to delete user
-        self.queryagent.execute_query(
-            db_connection = db, 
-            query = self.user_query.DELETE_USER, 
-            params = (user_id,)
-        )
+        try:
+            self.queryagent.execute_query(
+                db_connection = db, 
+                query = self.user_query.DELETE_USER, 
+                params = (user_id,)
+            )
+        except APIException as error:
+            if error.api_status_code == ROW_REFERENCED:
+                error.api_status_message = (
+                    "This user is referenced by other records, such as ones they created or logged. "
+                    "Suspend them instead."
+                )
+            error.request_id = request_id
+            raise
         
         user_logger.info(
             "DELETE /users/remove [{}] - User removed successfully for user: {}".format(request_id, user_id)

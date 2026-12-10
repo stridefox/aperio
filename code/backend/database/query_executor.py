@@ -14,6 +14,17 @@ from core.logging import Logger
 
 logger = Logger("query_executor").initialize_logger()
 
+DUPLICATE_ENTRY = 40920
+ROW_REFERENCED = 40921
+MISSING_REFERENCE = 40020
+
+# MySQL errors a client can cause and fix, keyed by MySQL error number
+CLIENT_DB_ERRORS = {
+    1062: (DUPLICATE_ENTRY, "A record with these details already exists."),
+    1451: (ROW_REFERENCED, "This record is still referenced by other records."),
+    1452: (MISSING_REFERENCE, "This refers to a record that doesn't exist."),
+}
+
 
 class QueryExecutor: 
     def _to_api_exception(self, error: Error) -> APIException:
@@ -26,6 +37,11 @@ class QueryExecutor:
         # SIGNALs in the SQL routines use API status codes (e.g. 40011) as MYSQL_ERRNO
         if isinstance(code, int) and 40000 <= code < 60000:
             return APIException(api_status_code = code, api_status_message = error.args[1])
+
+        if code in CLIENT_DB_ERRORS:
+            logger.warning("Database error: {}".format(error))
+            api_status_code, api_status_message = CLIENT_DB_ERRORS[code]
+            return APIException(api_status_code = api_status_code, api_status_message = api_status_message)
 
         logger.error("Database error: {}".format(error))
         return APIException(api_status_code = 50000, api_status_message = "Database error")
