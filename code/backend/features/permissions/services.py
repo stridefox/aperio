@@ -74,12 +74,7 @@ class PermissionsService:
                 data=query,
                 request_id=request_id,
                 available_url=available_url
-            )
+            ).to_json_response()
         else:
-            return ResponseModel(
-                status=status.HTTP_200_OK,
-                message="No permissions found",
-                data=[],
-                request_id=request_id
-            )
+            raise PermissionNotFound()
         
