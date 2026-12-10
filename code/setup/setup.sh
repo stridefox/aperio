@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
 # /code/setup/setup.sh
-# Verifies required dependencies (MySQL, Python, Pipenv, Node.js, npm, React.js)
-# and launches both the backend and frontend setup scripts.
+# Verifies required dependencies (MySQL, Python, Pipenv, Node.js, npm, React.js), sets up
+# the database, then starts the backend and frontend. Run it from any folder: bash code/setup/setup.sh
 
-set -e
+set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BACKEND_DIR="$(cd "$SCRIPT_DIR/../backend" && pwd)"
-FRONTEND_DIR="$(cd "$SCRIPT_DIR/../frontend" && pwd)"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 
 echo "=========================================="
 echo " Aperio Environment & Dependency Check"
@@ -15,17 +13,20 @@ echo "=========================================="
 
 MISSING_DEPS=0
 
-# 1. Check Python
-if command -v python >/dev/null 2>&1; then
-    PYTHON_CMD="python"
-elif command -v python3 >/dev/null 2>&1; then
-    PYTHON_CMD="python3"
-else
-    PYTHON_CMD=""
-fi
+# 1. Check Python (the Pipfile asks for 3.14; pipenv can also find a python3.14 next to an older default)
+PYTHON_CMD=""
+for candidate in python3.14 python3 python; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+        PYTHON_CMD="$candidate"
+        break
+    fi
+done
 
 if [ -n "$PYTHON_CMD" ]; then
     echo "[OK] Python found: $($PYTHON_CMD --version 2>&1)"
+    if ! "$PYTHON_CMD" -c 'import sys; sys.exit(sys.version_info < (3, 14))' 2>/dev/null; then
+        echo "[WARN] The backend's Pipfile requires Python 3.14. If pipenv can't find it, install Python 3.14."
+    fi
 else
     echo "[ERROR] Python is not installed or not in PATH."
     MISSING_DEPS=1
@@ -39,13 +40,13 @@ else
     MISSING_DEPS=1
 fi
 
-# 3. Check MySQL
+# 3. Check MySQL (the mysql client is what loads the database's SQL files)
 if command -v mysql >/dev/null 2>&1; then
     echo "[OK] MySQL client found: $(mysql --version 2>&1)"
-elif command -v mysqld >/dev/null 2>&1; then
-    echo "[OK] MySQL server found: $(mysqld --version 2>&1)"
-elif sc query MySQL80 >/dev/null 2>&1 || sc query MySQL >/dev/null 2>&1; then
-    echo "[OK] MySQL Windows service detected."
+elif command -v mysqld >/dev/null 2>&1 || sc query MySQL80 >/dev/null 2>&1 || sc query MySQL >/dev/null 2>&1; then
+    echo "[ERROR] MySQL Server is installed, but the mysql command-line client isn't in PATH."
+    echo "        Add MySQL Server's bin folder (e.g. C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin) to PATH."
+    MISSING_DEPS=1
 else
     echo "[ERROR] MySQL is not installed or not found in PATH."
     MISSING_DEPS=1
@@ -97,6 +98,12 @@ echo "=========================================="
 echo " All prerequisite checks passed!"
 echo "=========================================="
 
+ensure_env_file
+
+# Runs here, in the foreground, so it can ask for the first admin's details.
+# setup_backend.sh runs it again, but by then there's nothing left to do.
+bash "$SCRIPT_DIR/setup_database.sh"
+
 # Clean up background backend process when this script exits
 BACKEND_PID=""
 cleanup() {
@@ -112,7 +119,17 @@ trap cleanup EXIT INT TERM
 bash "$SCRIPT_DIR/setup_backend.sh" &
 BACKEND_PID=$!
 
-# Wait briefly so backend startup logs appear cleanly before frontend starts
-sleep 2
+# Wait for the backend to answer before starting the frontend, so their startup logs don't mix
+echo "[INFO] Waiting for the backend to start..."
+for _ in $(seq 1 120); do
+    if ! kill -0 "$BACKEND_PID" 2>/dev/null; then
+        echo "[ERROR] The backend stopped during setup. See its output above."
+        exit 1
+    fi
+    if (exec 3<>/dev/tcp/127.0.0.1/8000) 2>/dev/null; then
+        break
+    fi
+    sleep 1
+done
 
 bash "$SCRIPT_DIR/setup_frontend.sh"

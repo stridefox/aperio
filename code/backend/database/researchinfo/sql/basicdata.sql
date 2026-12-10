@@ -1,10 +1,23 @@
 /*
 Stores the actual data needed for the application to function.
+Load it with code/setup/setup_database.sh, which sets the @aperio_admin_* variables
+(the first admin's details and argon2 password hash) before running this file.
 */
 
 USE aperio_research_catalog;
 
--- Load after functions/pii.sql and features/audit/sql/. TODO: created_by = 1 assumes the first admin user exists.
+-- Admin and Auditor roles. role_id is set explicitly so the grants below and the first admin user can refer to it.
+-- created_by is NULL because the roles must exist before any user can be created.
+INSERT INTO Roles (role_id, role_title, role_description, is_critical, created_by) VALUES
+    (1, 'Admin', 'Full access to every endpoint of the platform.', TRUE, NULL),
+    (2, 'Auditor', 'Reads the query log, data change log and PII policies.', TRUE, NULL);
+
+-- The first admin user. Every created_by = 1 below refers to this user.
+INSERT INTO Users (user_id, username, password, email, first_name, last_name, role_id) VALUES
+    (1, @aperio_admin_username, @aperio_admin_password_hash, @aperio_admin_email,
+     @aperio_admin_first_name, @aperio_admin_last_name, 1);
+
+-- Load after functions/pii.sql and features/audit/sql/.
 -- match_pattern only decides whether the handler runs (matched case-insensitively); the handler does the actual redaction.
 INSERT INTO PIIPolicies (policy_title, policy_description, function_name, match_pattern, created_by) VALUES
     ('Credentials',
@@ -44,12 +57,7 @@ INSERT INTO PIIPolicies (policy_title, policy_description, function_name, match_
      'pii_mask_intl_phone_numbers',
      '\\+[1-9]', 1);
 
--- Admin role. role_id is set explicitly so the mappings below and the first admin user (Users.role_id) can refer to it.
--- created_by is NULL because the role must exist before any user can be created.
-INSERT INTO Roles (role_id, role_title, role_description, is_critical, created_by) VALUES
-    (1, 'Admin', 'Full access to every endpoint of the platform.', TRUE, NULL);
-
--- Endpoint permissions. TODO: created_by = 1 assumes the first admin user (role 1) exists by this point.
+-- Endpoint permissions.
 -- permission_id is set explicitly so it matches the PERM_* values in .env (core/config.py PermissionSettings).
 -- All are critical: an endpoint depends on each one, so they cannot be deleted directly.
 INSERT INTO Permissions (permission_id, permission_name, permission_description, is_critical, created_by) VALUES
@@ -80,6 +88,6 @@ INSERT INTO RolesToPermissions (role_id, permission_id, created_by) VALUES
     (1, 10, 1),
     (1, 12, 1);
 
--- TODO: assumes role 2 (Auditor) exists; only Admin is seeded above.
+-- Grants the Auditor role view_audit_logs.
 INSERT INTO RolesToPermissions (role_id, permission_id, created_by) VALUES
     (2, 11, 1);
