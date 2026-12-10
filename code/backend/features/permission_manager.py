@@ -24,6 +24,7 @@ PERMISSION_MAPPER: dict[str, dict[str, int]] = {
         "/users/view/{user_id}": permissions.PERM_VIEW_USER,
         "/permissions/view/all": permissions.PERM_VIEW_ALL_PERMISSIONS,
         "/roles/view/all": permissions.PERM_VIEW_ALL_ROLES,
+        "/roles/view/{role_id}": permissions.PERM_VIEW_ALL_ROLES,
     },
     "POST": {
         "/audit/pii-policies": permissions.PERM_MANAGE_PII_POLICIES,

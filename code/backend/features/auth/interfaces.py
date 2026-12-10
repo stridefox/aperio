@@ -10,7 +10,8 @@ from typing import Protocol, runtime_checkable
 
 # Importing from local modules
 from core.response_model import ResponseModel
-from features.auth.schema.response import TokenResponse
+from features.auth.schema.input import UserInformation
+from features.auth.schema.response import CurrentUserResponse, TokenResponse
 
 @runtime_checkable
 class AuthInterface(Protocol):
@@ -49,6 +50,16 @@ class AuthInterface(Protocol):
 
         Args:
             token (str): The token of the user.
+            db (Connection): The database connection object.
+            request_id (str): The unique request ID for the API call.
+        """
+
+    def current_user(self, user_info: UserInformation, db: Connection, request_id: str) -> ResponseModel[CurrentUserResponse]:
+        """
+        Returns the logged-in user's role and the names of the permissions it grants.
+
+        Args:
+            user_info (UserInformation): The decoded token of the user.
             db (Connection): The database connection object.
             request_id (str): The unique request ID for the API call.
         """

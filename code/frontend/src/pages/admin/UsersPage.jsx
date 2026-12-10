@@ -21,10 +21,11 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import KeyIcon from '@mui/icons-material/Key'
 import PersonAddIcon from '@mui/icons-material/PersonAdd'
 import { getErrorMessage } from '../../api/client'
-import { users } from '../../api/admin'
-import { ROLE_LABELS, roleFromId } from '../../auth/roles'
+import { roles, users } from '../../api/admin'
 import { useAuth } from '../../auth/useAuth'
-import { AddUserDialog, ConfirmDialog, PasswordDialog } from './UserDialogs'
+import ConfirmDialog from './ConfirmDialog'
+import { AddUserDialog, PasswordDialog } from './UserDialogs'
+import { useAllItems } from './useAllItems'
 
 const PAGE_SIZE = 15
 const COLUMNS = ['ID', 'Username', 'Name', 'Email', 'Role', 'Type', 'Status', 'Created', '']
@@ -36,6 +37,8 @@ export default function UsersPage({ page }) {
   const [result, setResult] = useState({ key: null, error: '', items: [], hasMore: false })
   const [dialog, setDialog] = useState(null)
   const [notice, setNotice] = useState('')
+  const roleList = useAllItems(roles.listAll, 0, 'Could not load roles')
+  const roleTitles = Object.fromEntries(roleList.items.map((role) => [role.role_id, role.role_title]))
 
   const key = `${skip}-${reloadCount}`
 
@@ -127,7 +130,7 @@ export default function UsersPage({ page }) {
                       {row.first_name} {row.last_name}
                     </TableCell>
                     <TableCell>{row.email}</TableCell>
-                    <TableCell>{ROLE_LABELS[roleFromId(row.role_id)] ?? `Role ${row.role_id}`}</TableCell>
+                    <TableCell>{roleTitles[row.role_id] ?? `Role ${row.role_id}`}</TableCell>
                     <TableCell>{row.user_type}</TableCell>
                     <TableCell>
                       <Chip
@@ -190,6 +193,7 @@ export default function UsersPage({ page }) {
 
       {dialog?.kind === 'add' && (
         <AddUserDialog
+          roles={roleList.items}
           onCreate={users.create}
           onClose={() => setDialog(null)}
           onDone={(created) => finish(`${created.username} was added.`)}

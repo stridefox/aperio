@@ -8,7 +8,7 @@ export default function NoAccessPage() {
         You don&apos;t have access to this page
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 3 }}>
-        Your role can&apos;t open this page. If you think you should have access, contact an administrator.
+        Your role doesn&apos;t have the permission this page needs. If you think you should have access, contact an administrator.
       </Typography>
       <Button component={Link} to="/" variant="contained">
         Go to home page

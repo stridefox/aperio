@@ -126,6 +126,34 @@ class RolesService:
             )
         ).to_json_response()
 
+    def get_role(
+        self,
+        role_id: int,
+        db: Connection,
+        request_id: str
+    ):
+        role = self.queryagent.execute_query(
+            db_connection = db,
+            query = self.roles_query.GET_ROLE_BY_ID,
+            params = (role_id,)
+        )
+        if not role:
+            raise APIException(
+                request_id = request_id,
+                api_status_code = 40400,
+                api_status_message = "Role not found"
+            )
+
+        return ResponseModel(
+            server_status_code = status.HTTP_200_OK,
+            request_id = request_id,
+            api_data = APIResponse(
+                api_status_code = 20000,
+                api_status_message = "Role retrieved successfully",
+                data = RoleWithPermissionsResponse(**role, permissions = self._role_permissions(role_id, db))
+            )
+        ).to_json_response()
+
     def delete_role(
         self,
         role_id: int,

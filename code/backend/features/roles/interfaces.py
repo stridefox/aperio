@@ -61,6 +61,24 @@ class RolesInterface(Protocol):
             ResponseModel[List[RolesResponse]]: List of roles available in the system.
         """
 
+    def get_role(
+        self,
+        role_id: int,
+        db: Connection,
+        request_id: str
+    ) -> ResponseModel[RoleWithPermissionsResponse]:
+        """
+        Provides a role and the permissions it grants.
+
+        Args:
+            role_id (int): The ID of the role.
+            db (Connection): The database connection.
+            request_id (str): The ID of the request.
+
+        Returns:
+            ResponseModel[RoleWithPermissionsResponse]: The role and its permissions.
+        """
+
     def delete_role(
         self, 
         role_id: int, 

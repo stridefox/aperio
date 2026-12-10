@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Box, TableCell, TableRow } from '@mui/material'
 import { getErrorMessage } from '../../api/client'
 import { piiPolicies } from '../../api/audit'
-import TableShell from './TableShell'
+import TableShell from '../../components/TableShell'
 import { formatTimestamp } from './format'
 
 export default function PiiPoliciesTab() {

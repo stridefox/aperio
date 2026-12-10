@@ -1,17 +1,21 @@
 import { Route, Routes } from 'react-router-dom'
 import ProtectedRoute from './auth/ProtectedRoute'
-import RequireRole from './auth/RequireRole'
+import RequirePermission from './auth/RequirePermission'
 import AppLayout from './components/AppLayout'
 import { SECTIONS } from './navigation'
 import LoginPage from './pages/LoginPage'
 import MainMenuPage from './pages/MainMenuPage'
 import NotFoundPage from './pages/NotFoundPage'
 import PlaceholderPage from './pages/PlaceholderPage'
+import PermissionsPage from './pages/admin/PermissionsPage'
+import RolesPage from './pages/admin/RolesPage'
 import UsersPage from './pages/admin/UsersPage'
 import AuditLogPage from './pages/audit/AuditLogPage'
 
 const PAGE_COMPONENTS = {
   '/admin/users': UsersPage,
+  '/admin/roles': RolesPage,
+  '/admin/permissions': PermissionsPage,
   '/audit': AuditLogPage,
 }
 
@@ -32,9 +36,9 @@ function App() {
                   key={page.path}
                   path={page.path}
                   element={
-                    <RequireRole roles={section.roles}>
+                    <RequirePermission page={page}>
                       <Page page={page} />
-                    </RequireRole>
+                    </RequirePermission>
                   }
                 />
               )

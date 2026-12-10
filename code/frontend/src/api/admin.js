@@ -1,5 +1,5 @@
 import client from './client'
-import { crudFor, encodeId, unwrap } from './resource'
+import { encodeId, unwrap } from './resource'
 
 // The list returns no total; api_url holds the next page's URL when there is one
 export const users = {
@@ -15,15 +15,23 @@ export const users = {
   remove: (userId) => client.delete('/users/remove', { params: { user_id: userId } }).then(unwrap),
 }
 
-// Stubs: the backend's roles and permissions routers have no routes yet, so these paths are proposals
-
-export const roles = {
-  ...crudFor('/roles'),
-  listPermissions: (roleId) => client.get(`/roles/${encodeId(roleId)}/permissions`).then(unwrap),
-  grantPermission: (roleId, permissionId) =>
-    client.post(`/roles/${encodeId(roleId)}/permissions`, { permission_id: permissionId }).then(unwrap),
-  revokePermission: (roleId, permissionId) =>
-    client.delete(`/roles/${encodeId(roleId)}/permissions/${encodeId(permissionId)}`).then(unwrap),
+// Roles and permissions are short lists, so pages load every page at once
+async function fetchAll(path) {
+  const items = []
+  for (let skip = 0; ; skip += 100) {
+    const response = await client.get(path, { params: { skip, limit: 100 } })
+    items.push(...unwrap(response))
+    if (!response.data.api_url) return items
+  }
 }
 
-export const permissions = crudFor('/permissions')
+export const roles = {
+  listAll: () => fetchAll('/roles/view/all'),
+  get: (roleId) => client.get(`/roles/view/${encodeId(roleId)}`).then(unwrap),
+  create: (body) => client.post('/roles/add', body).then(unwrap),
+  remove: (roleId) => client.delete(`/roles/delete/${encodeId(roleId)}`).then(unwrap),
+}
+
+export const permissions = {
+  listAll: () => fetchAll('/permissions/view/all'),
+}

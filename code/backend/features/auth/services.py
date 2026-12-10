@@ -17,7 +17,7 @@ from database.query_executor import QueryExecutor
 from features.auth.interfaces import AuthInterface
 from features.auth.query import AuthQuery
 from features.auth.schema.input import UserInformation
-from features.auth.schema.response import TokenResponse
+from features.auth.schema.response import CurrentUserResponse, TokenResponse
 
 class AuthService(AuthInterface): 
     queryagent = QueryExecutor()
@@ -200,6 +200,27 @@ class AuthService(AuthInterface):
             return self._new_token_issued_response(token, renewed_token, db, request_id)
         else:
             return self._valid_token_retained_response(renewed_token, request_id)
+
+    def current_user(self, user_info: UserInformation, db: Connection, request_id: str):
+        role = self.queryagent.execute_query(db, self.auth_query.GET_ROLE_TITLE, (user_info.role_id,))
+        rows = self.queryagent.execute_query(
+            db, self.auth_query.GET_ROLE_PERMISSION_NAMES, (user_info.role_id,), return_single = False
+        )
+        return ResponseModel(
+            server_status_code = status.HTTP_200_OK,
+            request_id = request_id,
+            api_data = APIResponse(
+                api_status_code = 20000,
+                api_status_message = "Current user retrieved successfully",
+                data = CurrentUserResponse(
+                    username = user_info.username,
+                    user_type = user_info.user_type,
+                    role_id = user_info.role_id,
+                    role_title = role["role_title"] if role else None,
+                    permissions = [row["permission_name"] for row in (rows or [])]
+                )
+            )
+        ).to_json_response()
 
     def is_user_active(self, username: str, db: Connection) -> bool:
         query = self.queryagent.execute_query(db, self.auth_query.CHECK_ACTIVE, (username,))

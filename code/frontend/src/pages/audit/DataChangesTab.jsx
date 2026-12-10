@@ -4,7 +4,7 @@ import { dataChanges } from '../../api/audit'
 import { ChangeData, ChangeTarget, PiiChip } from './DataChangeDetails'
 import FilterBar from './FilterBar'
 import { emptyFilters } from './filters'
-import TableShell from './TableShell'
+import TableShell from '../../components/TableShell'
 import { formatTimestamp, formatUser } from './format'
 import { usePagedList } from './usePagedList'
 

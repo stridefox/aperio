@@ -80,6 +80,29 @@ def get_all_roles(
     """
     return roles_service.get_all_roles(db, request_id, limit, skip)
 
+@roles_router.get(
+    path = "/view/{role_id}",
+    status_code = status.HTTP_200_OK,
+    response_model = ResponseModel[RoleWithPermissionsResponse]
+)
+def get_role(
+    role_id: int,
+    db: db_conn,
+    request_id: req_id
+):
+    """
+    Endpoint to get a role and its permissions
+
+    Args:
+        role_id (int): The ID of the role
+        db (db_conn): The database connection
+        request_id (req_id): The request ID
+
+    Returns:
+        ResponseModel[RoleWithPermissionsResponse]: The role and its permissions
+    """
+    return roles_service.get_role(role_id, db, request_id)
+
 @roles_router.delete(
     path = "/delete/{role_id}",
     status_code = status.HTTP_200_OK,

@@ -61,7 +61,7 @@ INSERT INTO Permissions (permission_id, permission_name, permission_description,
     (6,  'view_user',            'View a single user. (GET /users/view/{user_id})', TRUE, 1),
     (7,  'view_all_permissions', 'View every permission. (GET /permissions/view/all)', TRUE, 1),
     (8,  'create_role',          'Create a new role and assign its permissions. (POST /roles/add)', TRUE, 1),
-    (9,  'view_all_roles',       'View every role. (GET /roles/view/all)', TRUE, 1),
+    (9,  'view_all_roles',       'View every role and the permissions it grants. (GET /roles/view/all, GET /roles/view/{role_id})', TRUE, 1),
     (10, 'delete_role',          'Delete a role. (DELETE /roles/delete/{role_id})', TRUE, 1),
     (11, 'view_audit_logs',      'Read the query log, data change log and PII policies. (GET /audit/...)', TRUE, 1),
     (12, 'manage_pii_policies',  'Create, update and delete PII policies. (POST/PUT/DELETE /audit/pii-policies)', TRUE, 1);
