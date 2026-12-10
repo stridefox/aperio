@@ -320,13 +320,13 @@ CREATE TABLE IF NOT EXISTS DataChangeLog (
     research_id INT NOT NULL,
     FOREIGN KEY (query_id)
         REFERENCES QueryLog(query_id)
-        ON UPDATE CASCADE ON DELETE RESTRICT, 
-    FOREIGN KEY (result_id, research_id, experiment_id)
-        REFERENCES ExperimentResults(result_id, research_id, experiment_id)
-        ON DELETE CASCADE ON UPDATE CASCADE, 
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    -- No foreign key to ExperimentResults: a cascade would delete the history without firing triggers
+    INDEX (research_id, experiment_id, result_id),
     PRIMARY KEY (query_id, result_id, experiment_id, research_id)
-)   COMMENT = "Feature: Logs | Logs all of the changes to data. 
-               Including being added or deleted. Redacted accordingly.";
+)   COMMENT = "Feature: Logs | Logs all of the changes to data.
+               Including being added or deleted. Redacted accordingly.
+               The result keys are kept after the result is deleted.";
 
 CREATE TABLE IF NOT EXISTS InvalidatedTokens (
     invalidatedtoken_id INT AUTO_INCREMENT PRIMARY KEY,

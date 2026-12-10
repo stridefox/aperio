@@ -35,4 +35,23 @@ BEGIN
         NULL, NULL, NULL);
 END$$
 
+CREATE TRIGGER experiment_details_before_delete
+BEFORE DELETE ON ExperimentDetails
+FOR EACH ROW
+BEGIN
+    CALL log_experiment_results_removal(
+        CONCAT('ExperimentDetails WHERE experiment_id = ', OLD.experiment_id,
+               ' AND research_id = ', OLD.research_id),
+        OLD.research_id, OLD.experiment_id, COALESCE(OLD.updated_by, OLD.created_by));
+END$$
+
+CREATE TRIGGER research_before_delete
+BEFORE DELETE ON Research
+FOR EACH ROW
+BEGIN
+    CALL log_experiment_results_removal(
+        CONCAT('Research WHERE research_id = ', OLD.research_id),
+        OLD.research_id, NULL, COALESCE(OLD.updated_by, OLD.created_by));
+END$$
+
 DELIMITER ;
