@@ -9,21 +9,22 @@ Provides the input models needed for research
 """
 
 # Importing the necessary modules 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator, Field, PositiveInt, TypeAdapter, ValidationInfo
+from typing import Annotated, Any
 from datetime import datetime
+from fastapi import HTTPException
 
-class  ResearchProject (BaseModel):
-    """
-    Collects research id for all children.
+RESEARCHPROJ_COLTYPES = {
+    'started_on': TypeAdapter(datetime | None),
+    'expected_end_time': TypeAdapter(datetime),
+    'actual_end_time': TypeAdapter(datetime | None),
+    'is_tentative': TypeAdapter(bool | None),
+    'started_by': TypeAdapter(PositiveInt),
+    'project_title': TypeAdapter(Annotated[str, Field(max_length=50)] | None),
+    'description': TypeAdapter(str | None)
+}
 
-    Args: 
-        research_id (int): Stores the research id of the project.
-    """
-    research_id: int
-
-
-
-class  CreateResearchProject (ResearchProject):
+class  CreateResearchProject (BaseModel):
     """
     Creates a new research project.
 
@@ -34,37 +35,57 @@ class  CreateResearchProject (ResearchProject):
     is_tentative (bool): Indicates whether project is tentative. Tentative projects are worth setting up even if not fully confirmed.
     started_by (int): user id of the PI.
     project_title (string): Title of the research project.
+    description (string): desc or notes
     """
-    started_on: datetime
+    started_on: datetime | None
     expected_end_time: datetime
-    actual_end_time: datetime
-    is_tentative: bool
-    started_by: int
-    project_title: str
+    actual_end_time: datetime | None
+    is_tentative: bool | None
+    started_by: int 
+    project_title: str | None
+    description: str | None
 
 
-class  UpdateResearchProject (ResearchProject):
+class  UpdateResearchProject (BaseModel):
     """
     Updates an existing research project.
 
     Args:
         research_id (int): Stores the research id of the project.
-        column_values (dict): Contains the columns and their new values to update the research project with.
-        where_clause (str): Specifies the condition to identify which research project(s) to update.
+        column_name (str): the name of the field to be updated
+        new_value (Any): the new value of the field
     """
-    new_values: dict
-    where_clause: str
-  
+    research_id: int
+    new_value: Any
+    column_name: str
 
-class  DeleteResearchProject (ResearchProject):
+    @field_validator("column_name")
+    @classmethod
+    def valid_column(cls, v: str) -> str:
+        if v not in RESEARCHPROJ_COLTYPES:
+            raise ValueError(f"Unknown column '{v}'")
+        return v  
+
+    @field_validator("new_value")
+    @classmethod
+    def valid_value(cls, value, v: ValidationInfo):
+        column_name = v.data.get("column_name")
+        if column_name not in RESEARCHPROJ_COLTYPES:
+            raise ValueError(f"Unknown column '{column_name}'")
+
+        expected_type = RESEARCHPROJ_COLTYPES[column_name]
+
+        try: 
+            return expected_type.validate_python(value)
+        except Exception as e:
+            raise HTTPException(status_code=422, detail=str(e))      
+
+class  DeleteResearchProject (BaseModel):
     """
-    Deletes from an existing research project.
+    Deletes an existing research project.
 
     Args:
         research_id (int): Stores the research id of the project.
-        column_values (list): Contains the columns to delete FROM
-        where_clause (str): Specifies the condition to identify which research project(s) to delete.
     """  
-    column_values: list
-    where_clause: str
+    research_id: int
     

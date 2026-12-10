@@ -4,7 +4,7 @@
 
 
 from pymysql.connections import Connection
-from typing import Protocol, runtime_checkable
+from typing import Protocol, runtime_checkable, Any
 
 from core.response_model import ResponseModel
 from features.research.schema.response import ResearchActResponse
@@ -20,23 +20,30 @@ class ResearchInterface(Protocol):
         """
         ...
 
-    def create_research_project(self, db: Connection, research_data: dict) -> ResponseModel[ResearchActResponse]:
+    def create_research_project(self, db: Connection, started_on: datetime, expected_end_time: datetime, actual_end_time: datetime, is_tentative: bool, started_by: int, project_title: str, description: str,) -> ResponseModel[ResearchActResponse]:
         """
         Creates a new research project in the database.
 
         Args:
             db (Connection): The database connection object.
-            research_data (dict): A dictionary containing the research project data to be created. Validation of the data should be performed before calling this method. 
+            started_on (datetime): Start date of project. May be null, will default to current.
+            expected_end_time (datetime): Projected end date of project. Not allowed to be null.
+            actual_end_time (datetime): Actual end date. May be null.
+            is_tentative (bool): Indicates whether project is tentative. Tentative projects are worth setting up even if not fully confirmed.
+            started_by (int): user id of the PI.
+            project_title (string): Title of the research project.
+            description (string): desc or notes
         """
 
-    def update_research_project(self, db: Connection, project_id: int, updated_data: dict) -> ResponseModel[ResearchActResponse]:
+    def update_research_project(self, db: Connection, project_id: int, column_name: str, new_value: Any) -> ResponseModel[ResearchActResponse]:
         """
         Updates an existing research project in the database.
 
         Args:
             db (Connection): The database connection object.
             project_id (int): The unique identifier of the research project to update.
-            updated_data (dict): A dictionary containing the updated research project data. Validation of the data should be performed before calling this method. 
+            column_name (str): Column to change
+            new_value (Any): New value     
         """
 
     def get_research_project(self, db: Connection, project_id: int) -> ResponseModel[ResearchActResponse]:
@@ -48,7 +55,7 @@ class ResearchInterface(Protocol):
             project_id (int): The unique identifier of the research project to retrieve.
         """
 
-    def delete_research_project(self, db: Connection, project_id: int) -> ResponseModel[ResearchActResponse]:    
+    def delete_research_project(self, db: Connection, project_id: int) -> ResponseModel:    
         """
         Deletes a research project from the database based on provided project_id.
 
@@ -56,15 +63,6 @@ class ResearchInterface(Protocol):
             db (Connection): The database connection object.
             project_id (int): The unique identifier of the research project to delete.
         """
-
-    def delete_from_research_project(self, db: Connection, project_id: int, column_values: list) -> ResponseModel[ResearchActResponse]:    
-        """
-        Deletes specified columns from a research project in the database based on provided project_id.
-
-        Args:
-            db (Connection): The database connection object.
-            project_id (int): The unique identifier of the research project to delete.
-        """    
 
 
 
