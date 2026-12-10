@@ -13,6 +13,16 @@ from core.exceptions import APIException
 
 
 class QueryExecutor: 
+    @staticmethod
+    def _raise_db_exception(e: Error):
+        code = int(e.args[0]) if e.args else 50000
+        api_status_code = code if 10000 <= code < 60000 else 40000
+        api_status_message = e.args[1] if len(e.args) > 1 else str(e)
+        raise APIException(
+            api_status_code = api_status_code,
+            api_status_message = api_status_message
+        )
+
     def execute_query(
         self,
         db_connection: Connection,
@@ -54,10 +64,7 @@ class QueryExecutor:
                 result = cursor.fetchone()
                 return result
             except Error as e:
-                raise APIException(
-                    api_status_code = int(e.args[0]),  
-                    api_status_message = e.args[1]
-                )
+                self._raise_db_exception(e)
 
     def _retrieve_multiple_records(
         self,
@@ -78,10 +85,7 @@ class QueryExecutor:
                 cursor.execute(query, params)
                 result = cursor.fetchall()
             except Error as e:
-                raise APIException(
-                    api_status_code = int(e.args[0]), 
-                    api_status_message = e.args[1]
-                )
+                self._raise_db_exception(e)
 
             return result
 
@@ -104,10 +108,7 @@ class QueryExecutor:
                 cursor.callproc(procedure_query, params)
 
             except Error as e:
-                raise APIException(
-                    api_status_code = int(e.args[0]), 
-                    api_status_message = e.args[1]
-                )
+                self._raise_db_exception(e)
 
     def execute_function(
         self,
@@ -129,7 +130,4 @@ class QueryExecutor:
                 result = cursor.fetchone()
                 return result
             except Error as e:
-                raise APIException(
-                    api_status_code = int(e.args[0]),
-                    api_status_message = e.args[1]
-                )
+                self._raise_db_exception(e)
