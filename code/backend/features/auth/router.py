@@ -47,6 +47,17 @@ def login(
     db: db_conn,
     request_id: req_id,
 ):
+    """
+    Login endpoint for user authentication.
+    
+    Args:
+        credentials (OAuth2PasswordRequestForm): The user's login credentials.
+        db (db_conn): The database connection.
+        request_id (req_id): The request ID for logging.
+    
+    Returns:
+        ResponseModel[TokenResponse]: The response model containing the access token.
+    """
     auth_logger.info(
         "POST /auth/login [{}] - Login request received for user: {}".format(request_id, credentials.username)
     )
@@ -66,6 +77,18 @@ def logout(
     db: db_conn,
     request_id: req_id,
 ):
+    """
+    Logout endpoint for user authentication.
+    
+    Args:
+        raw_token (str): The raw token to invalidate.
+        user (UserInformation): The user information.
+        db (db_conn): The database connection.
+        request_id (req_id): The request ID for logging.
+    
+    Returns:
+        ResponseModel: The response model containing the logout status.
+    """
     auth_logger.info(
         "POST /auth/logout [{}] - Logout request received".format(request_id)
     )
@@ -83,6 +106,17 @@ def refresh(
     db: db_conn,
     request_id: req_id,
 ):
+    """
+    Refresh endpoint for user authentication.
+    
+    Args:
+        token (str): The refresh token.
+        db (db_conn): The database connection.
+        request_id (req_id): The request ID for logging.
+    
+    Returns:
+        ResponseModel[TokenResponse]: The response model containing the refreshed access token.
+    """
     auth_logger.info(
         "POST /auth/refresh [{}] - Token refresh request received".format(request_id)
     )
