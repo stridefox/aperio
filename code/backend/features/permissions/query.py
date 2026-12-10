@@ -8,11 +8,12 @@ class PermissionsQuery:
     Class to hold SQL queries for the permissions feature
     """
     VIEW_ALL_PERMISSIONS = """
-    SELECT * FROM permissions
+    SELECT * FROM Permissions
+    ORDER BY permission_id
     LIMIT %s OFFSET %s
     """
 
     CHECK_AVAILABLE_PERMISSIONS = """
-    SELECT COUNT(*) FROM permissions
+    SELECT COUNT(*) AS total_permissions FROM Permissions
     """
 

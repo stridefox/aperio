@@ -44,7 +44,13 @@ INSERT INTO PIIPolicies (policy_title, policy_description, function_name, match_
      'pii_mask_intl_phone_numbers',
      '\\+[1-9]', 1);
 
--- Endpoint permissions. permission_id is set explicitly so it matches the PERM_* values in .env (core/config.py PermissionSettings).
+-- Admin role. role_id is set explicitly so the mappings below and the first admin user (Users.role_id) can refer to it.
+-- created_by is NULL because the role must exist before any user can be created.
+INSERT INTO Roles (role_id, role_title, role_description, is_critical, created_by) VALUES
+    (1, 'Admin', 'Full access to every endpoint of the platform.', TRUE, NULL);
+
+-- Endpoint permissions. TODO: created_by = 1 assumes the first admin user (role 1) exists by this point.
+-- permission_id is set explicitly so it matches the PERM_* values in .env (core/config.py PermissionSettings).
 -- All are critical: an endpoint depends on each one, so they cannot be deleted directly.
 INSERT INTO Permissions (permission_id, permission_name, permission_description, is_critical, created_by) VALUES
     (1,  'create_user',          'Create a new user. (POST /users/add)', TRUE, 1),
@@ -59,11 +65,6 @@ INSERT INTO Permissions (permission_id, permission_name, permission_description,
     (10, 'delete_role',          'Delete a role. (DELETE /roles/delete/{role_id})', TRUE, 1),
     (11, 'view_audit_logs',      'Read the query log, data change log and PII policies. (GET /audit/...)', TRUE, 1),
     (12, 'manage_pii_policies',  'Create, update and delete PII policies. (POST/PUT/DELETE /audit/pii-policies)', TRUE, 1);
-
--- Admin role. role_id is set explicitly so the mappings below and the first admin user (Users.role_id) can refer to it.
--- created_by is NULL because the role must exist before any user can be created.
-INSERT INTO Roles (role_id, role_title, role_description, is_critical, created_by) VALUES
-    (1, 'Admin', 'Full access to every endpoint of the platform.', TRUE, NULL);
 
 -- Grants the Admin role every endpoint permission above except view_audit_logs, which is the Auditor's.
 INSERT INTO RolesToPermissions (role_id, permission_id, created_by) VALUES

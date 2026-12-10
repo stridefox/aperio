@@ -58,7 +58,8 @@ class SecuritySettings(BaseSettings):
 class PermissionSettings(BaseSettings):
     """
     Provides the permission ID required by each endpoint, from environment
-    variables. Each value is a permission_id in the Permissions table.
+    variables. Each value is a permission_id in the Permissions table; the
+    defaults match the IDs seeded in basicdata.sql.
 
     Attributes:
         PERM_CREATE_USER (int): POST /users/add
@@ -81,21 +82,21 @@ class PermissionSettings(BaseSettings):
     )
 
     # Feature: User Management
-    PERM_CREATE_USER: int = Field(gt = 0)
-    PERM_UPDATE_USER_PASSWORD: int = Field(gt = 0)
-    PERM_SUSPEND_USER: int = Field(gt = 0)
-    PERM_DELETE_USER: int = Field(gt = 0)
-    PERM_VIEW_ALL_USERS: int = Field(gt = 0)
-    PERM_VIEW_USER: int = Field(gt = 0)
+    PERM_CREATE_USER: int = Field(default = 1, gt = 0)
+    PERM_UPDATE_USER_PASSWORD: int = Field(default = 2, gt = 0)
+    PERM_SUSPEND_USER: int = Field(default = 3, gt = 0)
+    PERM_DELETE_USER: int = Field(default = 4, gt = 0)
+    PERM_VIEW_ALL_USERS: int = Field(default = 5, gt = 0)
+    PERM_VIEW_USER: int = Field(default = 6, gt = 0)
 
     # Feature: Permission Management
-    PERM_VIEW_ALL_PERMISSIONS: int = Field(gt = 0)
+    PERM_VIEW_ALL_PERMISSIONS: int = Field(default = 7, gt = 0)
 
     # Feature: Role Management
-    PERM_CREATE_ROLE: int = Field(gt = 0)
-    PERM_VIEW_ALL_ROLES: int = Field(gt = 0)
-    PERM_DELETE_ROLE: int = Field(gt = 0)
+    PERM_CREATE_ROLE: int = Field(default = 8, gt = 0)
+    PERM_VIEW_ALL_ROLES: int = Field(default = 9, gt = 0)
+    PERM_DELETE_ROLE: int = Field(default = 10, gt = 0)
 
     # Feature: Audit
-    PERM_VIEW_AUDIT_LOGS: int = Field(gt = 0)
-    PERM_MANAGE_PII_POLICIES: int = Field(gt = 0)
+    PERM_VIEW_AUDIT_LOGS: int = Field(default = 11, gt = 0)
+    PERM_MANAGE_PII_POLICIES: int = Field(default = 12, gt = 0)

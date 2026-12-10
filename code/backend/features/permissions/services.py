@@ -11,7 +11,7 @@ from typing import List
 
 # Importing from local modules
 from core.logging import Logger
-from core.response_model import ResponseModel
+from core.response_model import ResponseModel, APIResponse
 from database.query_executor import QueryExecutor
 from features.permissions.schema.response import PermissionsResponse
 from features.permissions.query import PermissionsQuery
@@ -28,26 +28,14 @@ class PermissionsService:
     def purpose(self) -> str:
         return "This service implements the business logic for the permissions feature"
 
-    def _check_available_url(self, limit: int, skip: int, db: Connection) -> str:
-
-        # Getting the available permissions 
+    def _check_available_url(self, limit: int, skip: int, db: Connection) -> str | None:
         query = self.queryagent.execute_query(
-            db=db,
-            query=self.permissions_query.CHECK_AVAILABLE_PERMISSIONS,
-            params=None,
-            return_single=True
+            db_connection = db,
+            query = self.permissions_query.CHECK_AVAILABLE_PERMISSIONS
         )
-        
-        # Checking if the query was successful 
-        if query:
-            
-            if query[0] > limit + skip:
-                return "/permissions/view/all?limit={}&skip={}".format(limit, skip + limit)
-            else: 
-                return None
-        else:
-            # Returning an error 
-            return None
+        if query and query["total_permissions"] > limit + skip:
+            return "/permissions/view/all?limit={}&skip={}".format(limit, skip + limit)
+        return None
     
     def view_permissions(
         self, 
@@ -56,30 +44,21 @@ class PermissionsService:
         limit: int, 
         skip: int
     ) -> ResponseModel[List[PermissionsResponse]]:
-        
-        # Querying to get the permissions 
         query = self.queryagent.execute_query(
-            db=db,
-            query=self.permissions_query.VIEW_ALL_PERMISSIONS,
-            params=(limit, skip),
+            db_connection = db,
+            query = self.permissions_query.VIEW_ALL_PERMISSIONS,
+            params = (limit, skip),
             return_single = False
-        )
+        ) or []
 
-        if query: 
-            # Checking for further data 
-            available_url = self._check_available_url(limit, skip, db)
-            return ResponseModel(
-                status=status.HTTP_200_OK,
-                message="Permissions retrieved successfully",
-                data=query,
-                request_id=request_id,
-                available_url=available_url
+        self.permissions_service_logger.info("Permissions retrieved successfully [{}]".format(request_id))
+        return ResponseModel(
+            server_status_code = status.HTTP_200_OK,
+            request_id = request_id,
+            api_url = self._check_available_url(limit, skip, db),
+            api_data = APIResponse(
+                api_status_code = 20000,
+                api_status_message = "Permissions retrieved successfully",
+                data = [PermissionsResponse(**permission) for permission in query]
             )
-        else:
-            return ResponseModel(
-                status=status.HTTP_200_OK,
-                message="No permissions found",
-                data=[],
-                request_id=request_id
-            )
-        
+        ).to_json_response()

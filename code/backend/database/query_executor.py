@@ -116,7 +116,7 @@ class QueryExecutor:
         self,
         db_connection: Connection,
         queries: list[str],
-        params: list[tuple] = []
+        params: list[tuple] | None = None
     ):
         """
         Executes multiple queries in the database.
@@ -128,7 +128,7 @@ class QueryExecutor:
         """
         with db_connection.cursor(DictCursor) as cursor:
             try:
-                for query, param in zip(queries, params):
+                for query, param in zip(queries, params or [None] * len(queries), strict = True):
                     cursor.execute(query, param)
             except Error as e:
                 raise self._to_api_exception(e)

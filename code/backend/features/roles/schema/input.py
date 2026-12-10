@@ -5,7 +5,7 @@ Implements the input schema for the roles feature
 """
 
 # Importing the necessary modules 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List
 
 class RolesInput(BaseModel):
@@ -18,7 +18,7 @@ class RolesInput(BaseModel):
         is_critical (bool): Determines the necessity of the role
         permissions (List[int]): Provides the permission of the role
     """
-    role_title: str 
-    role_description: str 
-    is_critical: bool
-    permissions: List[int]
+    role_title: str = Field(min_length = 1, max_length = 30)
+    role_description: str = Field(min_length = 1)
+    is_critical: bool = False
+    permissions: List[int] = Field(default_factory = list)

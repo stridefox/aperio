@@ -11,7 +11,7 @@ from typing import Protocol, List, runtime_checkable
 # Importing from local modules 
 from core.response_model import ResponseModel
 from features.roles.schema.input import RolesInput
-from features.roles.schema.response import RolesResponse
+from features.roles.schema.response import RolesResponse, RoleWithPermissionsResponse
 
 @runtime_checkable
 class RolesInterface(Protocol):
@@ -23,20 +23,22 @@ class RolesInterface(Protocol):
 
     def add_new_role(
         self, 
-        db: Connection, 
         role_info: RolesInput, 
+        actor_username: str,
+        db: Connection, 
         request_id: str
-    ) -> ResponseModel[RolesResponse]:
+    ) -> ResponseModel[RoleWithPermissionsResponse]:
         """
         Adds a new role to the system. 
 
         Args:
-            db (Connection): The database connection.
             role_info (RolesInput): The role information to add.
+            actor_username (str): The username of the user adding the role.
+            db (Connection): The database connection.
             request_id (str): The ID of the request.
 
         Returns:
-            ResponseModel[RolesResponse]: The added role information.
+            ResponseModel[RoleWithPermissionsResponse]: The added role and its permissions.
         """
         
     def get_all_roles(
@@ -52,6 +54,8 @@ class RolesInterface(Protocol):
         Args: 
             db (Connection): The database connection.
             request_id (str): The ID of the request.
+            limit (int): The maximum number of roles to return.
+            skip (int): The number of roles to skip.
 
         Returns:
             ResponseModel[List[RolesResponse]]: List of roles available in the system.

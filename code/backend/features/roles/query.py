@@ -10,21 +10,25 @@ class RolesQuery:
     INSERT INTO Roles (
         role_title, 
         role_description, 
-        is_critical
+        is_critical,
+        created_by
     ) VALUES (
         %s, 
         %s, 
-        %s
+        %s,
+        (SELECT user_id FROM Users WHERE username = %s)
     )
     """
 
     INSERT_ROLE_TO_PERM = """
     INSERT INTO RolesToPermissions (
         role_id, 
-        permission_id
+        permission_id,
+        created_by
     ) VALUES (
         %s, 
-        %s
+        %s,
+        (SELECT user_id FROM Users WHERE username = %s)
     )
     """
 
@@ -33,9 +37,9 @@ class RolesQuery:
         WHERE role_id = %s
     """
 
-    GET_ROLE_BY_TITLE = """
+    GET_LAST_INSERTED_ROLE = """
     SELECT * FROM Roles 
-        WHERE role_title = %s
+        WHERE role_id = LAST_INSERT_ID()
     """
 
     GET_ROLE_BY_ID = """
@@ -45,6 +49,7 @@ class RolesQuery:
 
     GET_ALL_ROLES = """
     SELECT * FROM Roles
+    ORDER BY role_id
     LIMIT %s OFFSET %s
     """
 
@@ -53,13 +58,8 @@ class RolesQuery:
     """
 
     GET_ROLE_PERMISSIONS = """
-    SELECT * FROM Permissions 
-        WHERE permission_id IN (
-            SELECT permission_id FROM RolesToPermissions 
-                WHERE role_id = (
-                    SELECT role_id FROM Roles 
-                        WHERE role_title = %s
-                )
-        )
+    SELECT p.* FROM Permissions p
+        JOIN RolesToPermissions rp ON rp.permission_id = p.permission_id
+        WHERE rp.role_id = %s
+        ORDER BY p.permission_id
     """
-    

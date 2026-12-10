@@ -5,8 +5,8 @@ Implements the router for the permissions feature.
 """
 
 # Importing the necessary modules 
-from fastapi import APIRouter, status
-from typing import List
+from fastapi import APIRouter, Query, status
+from typing import Annotated, List
 
 # Importing from local modules 
 from core.logging import Logger
@@ -41,7 +41,7 @@ req_id = RequestIDGenerator().request_id
 def view_permissions(
     db: db_conn,
     request_id: req_id, 
-    limit: int = 10,
-    skip: int = 0
+    limit: Annotated[int, Query(ge = 1, le = 100)] = 10,
+    skip: Annotated[int, Query(ge = 0)] = 0
 ):
     return permissions_service.view_permissions(db, request_id, limit, skip)
