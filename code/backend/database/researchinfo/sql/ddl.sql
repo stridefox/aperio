@@ -209,14 +209,6 @@ CREATE TABLE IF NOT EXISTS Authors (
     profession VARCHAR(64),
     active_since INT,
     reference TEXT,
-    created_by INT NOT NULL,
-    updated_by INT,
-    FOREIGN KEY (created_by)
-        REFERENCES Users(user_id)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
-    FOREIGN KEY (updated_by)
-        REFERENCES Users(user_id)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT check_active_year CHECK (active_since >= 1900) -- TODO: put upper year check in author insert trigger
 ) COMMENT = "Features: Research | Provides the author information for each literature.";
 
