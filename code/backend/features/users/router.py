@@ -139,31 +139,6 @@ def delete_user(
     return user_service.delete_user(user_id, db, request_id)
 
 @user_router.get(
-    path = "/view/{user_id}",
-    status_code = status.HTTP_200_OK,
-    response_model = ResponseModel[UserResponse]
-)
-def view_single_user(
-    user_id: int,
-    db: db_conn,
-    request_id: req_id,
-):
-    """
-    Endpoint to view a single user from the system.
-    
-    Args:
-        user_id (int): The ID of the user to view.
-        db (db_conn): The database connection.
-        request_id (req_id): The request ID for logging.
-    
-    Returns:
-        ResponseModel[UserResponse]: The response model containing the user details.
-    """
-    
-    # Calling the service layer to view the user
-    return user_service.view_single_user(user_id, db, request_id)
-
-@user_router.get(
     path = "/view/all",
     status_code = status.HTTP_200_OK,
     response_model = ResponseModel[List[UserResponse]]
@@ -190,3 +165,27 @@ def view_all_users(
     # Calling the service layer to view all users
     return user_service.view_all_users(None, db, request_id, skip, limit)
 
+@user_router.get(
+    path = "/view/{user_id}",
+    status_code = status.HTTP_200_OK,
+    response_model = ResponseModel[UserResponse]
+)
+def view_single_user(
+    user_id: int,
+    db: db_conn,
+    request_id: req_id,
+):
+    """
+    Endpoint to view a single user from the system.
+    
+    Args:
+        user_id (int): The ID of the user to view.
+        db (db_conn): The database connection.
+        request_id (req_id): The request ID for logging.
+    
+    Returns:
+        ResponseModel[UserResponse]: The response model containing the user details.
+    """
+    
+    # Calling the service layer to view the user
+    return user_service.view_single_user(user_id, db, request_id)
