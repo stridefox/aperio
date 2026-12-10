@@ -43,3 +43,35 @@ INSERT INTO PIIPolicies (policy_title, policy_description, function_name, match_
      'Partial mask: +country-code phone numbers keep only their last 4 digits.',
      'pii_mask_intl_phone_numbers',
      '\\+[1-9]', 1);
+
+-- Endpoint permissions. permission_id is set explicitly so it matches the PERM_* values in .env (core/config.py PermissionSettings).
+-- All are critical: an endpoint depends on each one, so they cannot be deleted directly.
+INSERT INTO Permissions (permission_id, permission_name, permission_description, is_critical, created_by) VALUES
+    (1,  'create_user',          'Create a new user. (POST /users/add)', TRUE, 1),
+    (2,  'update_user_password', 'Update a user''s password. (PUT /users/update/password)', TRUE, 1),
+    (3,  'suspend_user',         'Suspend a user account. (PUT /users/suspend)', TRUE, 1),
+    (4,  'delete_user',          'Remove a user. (DELETE /users/remove)', TRUE, 1),
+    (5,  'view_all_users',       'View every user. (GET /users/view/all)', TRUE, 1),
+    (6,  'view_user',            'View a single user. (GET /users/view/{user_id})', TRUE, 1),
+    (7,  'view_all_permissions', 'View every permission. (GET /permissions/view/all)', TRUE, 1),
+    (8,  'create_role',          'Create a new role and assign its permissions. (POST /roles/add)', TRUE, 1),
+    (9,  'view_all_roles',       'View every role. (GET /roles/view/all)', TRUE, 1),
+    (10, 'delete_role',          'Delete a role. (DELETE /roles/delete/{role_id})', TRUE, 1);
+
+-- Admin role. role_id is set explicitly so the mappings below and the first admin user (Users.role_id) can refer to it.
+-- created_by is NULL because the role must exist before any user can be created.
+INSERT INTO Roles (role_id, role_title, role_description, is_critical, created_by) VALUES
+    (1, 'Admin', 'Full access to every endpoint of the platform.', TRUE, NULL);
+
+-- Grants the Admin role every endpoint permission above.
+INSERT INTO RolesToPermissions (role_id, permission_id, created_by) VALUES
+    (1, 1,  1),
+    (1, 2,  1),
+    (1, 3,  1),
+    (1, 4,  1),
+    (1, 5,  1),
+    (1, 6,  1),
+    (1, 7,  1),
+    (1, 8,  1),
+    (1, 9,  1),
+    (1, 10, 1);

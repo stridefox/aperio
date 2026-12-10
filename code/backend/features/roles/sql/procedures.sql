@@ -11,11 +11,11 @@ DELIMITER $$
 
 CREATE PROCEDURE update_role_criticality (
     IN p_role_id INT, 
-    IN p_criticality BOOLEAN
+    IN p_is_critical BOOLEAN
 )
 BEGIN 
     UPDATE Roles 
-    SET criticality = p_criticality 
+    SET is_critical = p_is_critical 
     WHERE role_id = p_role_id;
 END $$
 
