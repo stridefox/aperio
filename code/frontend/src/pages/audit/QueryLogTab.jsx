@@ -15,7 +15,7 @@ import {
 } from '@mui/material'
 import { getErrorMessage } from '../../api/client'
 import { queryLog } from '../../api/audit'
-import DataChangeDetails from './DataChangeDetails'
+import DataChangeDetails, { PiiChips } from './DataChangeDetails'
 import FilterBar from './FilterBar'
 import { emptyFilters } from './filters'
 import TableShell from '../../components/TableShell'
@@ -29,6 +29,7 @@ const FILTER_FIELDS = [
   { name: 'created_by', label: 'User ID', type: 'number' },
   { name: 'start_date', label: 'From', type: 'datetime-local' },
   { name: 'end_date', label: 'To', type: 'datetime-local' },
+  { name: 'pii_policy_id', label: 'PII policy ID', type: 'number' },
 ]
 
 const monospace = { fontFamily: 'monospace', fontSize: 13, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }
@@ -64,6 +65,11 @@ function QueryDetailDialog({ queryId, onClose }) {
             <Typography variant="body2" color="text.secondary" gutterBottom>
               {formatTimestamp(entry.created_at)} · {formatUser(entry)} · {entry.query_type ?? 'Unknown type'}
             </Typography>
+            {entry.pii_policies.length > 0 && (
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 1 }}>
+                <PiiChips entry={entry} />
+              </Box>
+            )}
             <Box component="pre" sx={{ ...monospace, p: 2, bgcolor: 'background.default', border: 2, mb: 3 }}>
               {entry.query_text}
             </Box>
@@ -108,7 +114,12 @@ export default function QueryLogTab() {
             <TableCell>{entry.query_id}</TableCell>
             <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatTimestamp(entry.created_at)}</TableCell>
             <TableCell>{formatUser(entry)}</TableCell>
-            <TableCell>{entry.query_type && <Chip label={entry.query_type} size="small" />}</TableCell>
+            <TableCell>
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                {entry.query_type && <Chip label={entry.query_type} size="small" />}
+                <PiiChips entry={entry} />
+              </Box>
+            </TableCell>
             <TableCell sx={{ ...monospace, maxWidth: 480 }}>{entry.query_text}</TableCell>
           </TableRow>
         ))}

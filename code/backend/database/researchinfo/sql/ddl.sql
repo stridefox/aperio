@@ -314,7 +314,6 @@ CREATE TABLE IF NOT EXISTS DataChangeLog (
     old_data TEXT,
     updated_data TEXT,
     query_id INT NOT NULL,
-    relevant_pii INT,
     result_id INT NOT NULL,
     experiment_id INT NOT NULL,
     research_id INT NOT NULL,
@@ -327,6 +326,35 @@ CREATE TABLE IF NOT EXISTS DataChangeLog (
 )   COMMENT = "Feature: Logs | Logs all of the changes to data.
                Including being added or deleted. Redacted accordingly.
                The result keys are kept after the result is deleted.";
+
+CREATE TABLE IF NOT EXISTS QueryLogPIIPolicies (
+    query_id INT NOT NULL,
+    policy_id INT NOT NULL,
+    FOREIGN KEY (query_id)
+        REFERENCES QueryLog(query_id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    FOREIGN KEY (policy_id)
+        REFERENCES PIIPolicies(policy_id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    PRIMARY KEY (query_id, policy_id)
+) COMMENT = "Feature: Logs | The PII policies that redacted each QueryLog entry.
+             Filled by the QueryLog triggers.";
+
+CREATE TABLE IF NOT EXISTS DataChangePIIPolicies (
+    query_id INT NOT NULL,
+    result_id INT NOT NULL,
+    experiment_id INT NOT NULL,
+    research_id INT NOT NULL,
+    policy_id INT NOT NULL,
+    FOREIGN KEY (query_id, result_id, experiment_id, research_id)
+        REFERENCES DataChangeLog(query_id, result_id, experiment_id, research_id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    FOREIGN KEY (policy_id)
+        REFERENCES PIIPolicies(policy_id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    PRIMARY KEY (query_id, result_id, experiment_id, research_id, policy_id)
+) COMMENT = "Feature: Logs | The PII policies that redacted each DataChangeLog entry's
+             old or updated data. Filled by the DataChangeLog triggers.";
 
 CREATE TABLE IF NOT EXISTS InvalidatedTokens (
     invalidatedtoken_id INT AUTO_INCREMENT PRIMARY KEY,

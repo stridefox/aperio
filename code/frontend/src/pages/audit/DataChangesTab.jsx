@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Box, TableCell, TableRow } from '@mui/material'
 import { dataChanges } from '../../api/audit'
-import { ChangeData, ChangeTarget, PiiChip } from './DataChangeDetails'
+import { ChangeData, ChangeTarget, PiiChips } from './DataChangeDetails'
 import FilterBar from './FilterBar'
 import { emptyFilters } from './filters'
 import TableShell from '../../components/TableShell'
@@ -13,6 +13,7 @@ const FILTER_FIELDS = [
   { name: 'experiment_id', label: 'Experiment ID', type: 'number' },
   { name: 'result_id', label: 'Result ID', type: 'number' },
   { name: 'query_id', label: 'Query ID', type: 'number' },
+  { name: 'pii_policy_id', label: 'PII policy ID', type: 'number' },
 ]
 
 export default function DataChangesTab() {
@@ -39,7 +40,9 @@ export default function DataChangesTab() {
               <Box sx={{ mb: 1 }}>
                 <ChangeTarget change={change} />
               </Box>
-              <PiiChip change={change} />
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                <PiiChips entry={change} />
+              </Box>
             </TableCell>
             <TableCell sx={{ minWidth: 320 }}>
               <ChangeData change={change} />

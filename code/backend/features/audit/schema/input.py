@@ -19,13 +19,14 @@ class QueryLogFilters(Pagination):
     query_type: Optional[QueryType] = None
     start_date: Optional[datetime] = None
     end_date: Optional[datetime] = None
+    pii_policy_id: Optional[int] = None
 
 class DataChangeLogFilters(Pagination):
     query_id: Optional[int] = None
     research_id: Optional[int] = None
     experiment_id: Optional[int] = None
     result_id: Optional[int] = None
-    relevant_pii: Optional[int] = None
+    pii_policy_id: Optional[int] = None
 
 class PIIPolicyInput(BaseModel):
     policy_title: str = Field(min_length = 1, max_length = 64)

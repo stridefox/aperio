@@ -10,6 +10,18 @@ class AuditQuery:
       AND (%s IS NULL OR QueryLog.query_type = %s)
       AND (%s IS NULL OR QueryLog.created_at >= %s)
       AND (%s IS NULL OR QueryLog.created_at <= %s)
+      AND (%s IS NULL OR EXISTS (
+          SELECT 1 FROM QueryLogPIIPolicies
+              WHERE QueryLogPIIPolicies.query_id = QueryLog.query_id
+                AND QueryLogPIIPolicies.policy_id = %s))
+    """
+
+    QUERY_PII_POLICIES = """
+      (SELECT JSON_ARRAYAGG(JSON_OBJECT('policy_id', PIIPolicies.policy_id,
+                                        'policy_title', PIIPolicies.policy_title))
+         FROM QueryLogPIIPolicies
+             JOIN PIIPolicies ON PIIPolicies.policy_id = QueryLogPIIPolicies.policy_id
+         WHERE QueryLogPIIPolicies.query_id = QueryLog.query_id) AS pii_policies
     """
 
     COUNT_QUERY_LOGS = "SELECT COUNT(*) AS total FROM QueryLog" + QUERY_LOG_FILTERS
@@ -21,7 +33,8 @@ class AuditQuery:
       QueryLog.query_type,
       QueryLog.created_at,
       QueryLog.created_by,
-      Users.username AS created_by_username
+      Users.username AS created_by_username,
+    """ + QUERY_PII_POLICIES + """
     FROM QueryLog
         LEFT JOIN Users ON Users.user_id = QueryLog.created_by
     """ + QUERY_LOG_FILTERS + """
@@ -36,7 +49,8 @@ class AuditQuery:
       QueryLog.query_type,
       QueryLog.created_at,
       QueryLog.created_by,
-      Users.username AS created_by_username
+      Users.username AS created_by_username,
+    """ + QUERY_PII_POLICIES + """
     FROM QueryLog
         LEFT JOIN Users ON Users.user_id = QueryLog.created_by
         WHERE QueryLog.query_id = %s
@@ -50,8 +64,14 @@ class AuditQuery:
       DataChangeLog.research_id,
       DataChangeLog.old_data,
       DataChangeLog.updated_data,
-      DataChangeLog.relevant_pii,
-      PIIPolicies.policy_title AS relevant_pii_title,
+      (SELECT JSON_ARRAYAGG(JSON_OBJECT('policy_id', PIIPolicies.policy_id,
+                                        'policy_title', PIIPolicies.policy_title))
+         FROM DataChangePIIPolicies
+             JOIN PIIPolicies ON PIIPolicies.policy_id = DataChangePIIPolicies.policy_id
+         WHERE DataChangePIIPolicies.query_id = DataChangeLog.query_id
+           AND DataChangePIIPolicies.result_id = DataChangeLog.result_id
+           AND DataChangePIIPolicies.experiment_id = DataChangeLog.experiment_id
+           AND DataChangePIIPolicies.research_id = DataChangeLog.research_id) AS pii_policies,
       QueryLog.query_type,
       QueryLog.created_at,
       QueryLog.created_by,
@@ -59,7 +79,6 @@ class AuditQuery:
     FROM DataChangeLog
         JOIN QueryLog ON QueryLog.query_id = DataChangeLog.query_id
         LEFT JOIN Users ON Users.user_id = QueryLog.created_by
-        LEFT JOIN PIIPolicies ON PIIPolicies.policy_id = DataChangeLog.relevant_pii
     """
 
     DATA_CHANGE_FILTERS = """
@@ -67,7 +86,13 @@ class AuditQuery:
       AND (%s IS NULL OR DataChangeLog.research_id = %s)
       AND (%s IS NULL OR DataChangeLog.experiment_id = %s)
       AND (%s IS NULL OR DataChangeLog.result_id = %s)
-      AND (%s IS NULL OR DataChangeLog.relevant_pii = %s)
+      AND (%s IS NULL OR EXISTS (
+          SELECT 1 FROM DataChangePIIPolicies
+              WHERE DataChangePIIPolicies.query_id = DataChangeLog.query_id
+                AND DataChangePIIPolicies.result_id = DataChangeLog.result_id
+                AND DataChangePIIPolicies.experiment_id = DataChangeLog.experiment_id
+                AND DataChangePIIPolicies.research_id = DataChangeLog.research_id
+                AND DataChangePIIPolicies.policy_id = %s))
     """
 
     COUNT_DATA_CHANGES = "SELECT COUNT(*) AS total FROM DataChangeLog" + DATA_CHANGE_FILTERS

@@ -7,9 +7,15 @@ export function ChangeTarget({ change }) {
   return `Research ${change.research_id} · Experiment ${change.experiment_id} · Result ${change.result_id}`
 }
 
-export function PiiChip({ change }) {
-  if (change.relevant_pii == null) return null
-  return <Chip label={`PII: ${change.relevant_pii_title ?? `policy ${change.relevant_pii}`}`} size="small" color="secondary" />
+export function PiiChips({ entry }) {
+  return entry.pii_policies.map((policy) => (
+    <Chip
+      key={policy.policy_id}
+      label={`PII: ${policy.policy_title ?? `policy ${policy.policy_id}`}`}
+      size="small"
+      color="secondary"
+    />
+  ))
 }
 
 export function ChangeData({ change }) {
@@ -39,7 +45,7 @@ export default function DataChangeDetails({ change }) {
         <Typography variant="subtitle2">
           <ChangeTarget change={change} />
         </Typography>
-        <PiiChip change={change} />
+        <PiiChips entry={change} />
       </Box>
       <ChangeData change={change} />
     </Paper>

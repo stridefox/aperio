@@ -9,7 +9,8 @@ from pymysql.connections import Connection
 
 from core.logging import Logger
 from core.response_model import ResponseModel, APIResponse
-from database.query_executor import QueryExecutor
+from core.exceptions import APIException
+from database.query_executor import ROW_REFERENCED, QueryExecutor
 from features.audit.exceptions import PIIPolicyNotFound, QueryLogNotFound
 from features.audit.interfaces import AuditInterface
 from features.audit.query import AuditQuery
@@ -55,6 +56,7 @@ class AuditService(AuditInterface):
             filters.query_type, filters.query_type,
             filters.start_date, filters.start_date,
             filters.end_date, filters.end_date,
+            filters.pii_policy_id, filters.pii_policy_id,
         )
 
         total = self.queryagent.execute_query(db, self.audit_query.COUNT_QUERY_LOGS, filter_params)
@@ -103,7 +105,7 @@ class AuditService(AuditInterface):
             filters.research_id, filters.research_id,
             filters.experiment_id, filters.experiment_id,
             filters.result_id, filters.result_id,
-            filters.relevant_pii, filters.relevant_pii,
+            filters.pii_policy_id, filters.pii_policy_id,
         )
 
         total = self.queryagent.execute_query(db, self.audit_query.COUNT_DATA_CHANGES, filter_params)
@@ -177,6 +179,12 @@ class AuditService(AuditInterface):
         self.audit_service_logger.info("Deleting PII policy {} [{}]".format(policy_id, request_id))
 
         self._fetch_pii_policy(policy_id, db, request_id)
-        self.queryagent.execute_query(db, self.audit_query.DELETE_PII_POLICY, (policy_id,))
+        try:
+            self.queryagent.execute_query(db, self.audit_query.DELETE_PII_POLICY, (policy_id,))
+        except APIException as error:
+            if error.api_status_code == ROW_REFERENCED:
+                error.api_status_message = "This policy has redacted logged entries, so it can't be deleted. Edit it instead."
+            error.request_id = request_id
+            raise
 
         return self._success_response("PII policy deleted", request_id)

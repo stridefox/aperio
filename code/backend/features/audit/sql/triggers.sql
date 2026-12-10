@@ -33,7 +33,7 @@ BEFORE INSERT ON QueryLog
 FOR EACH ROW
 BEGIN
     DECLARE v_query_text TEXT DEFAULT NEW.query_text;
-    DECLARE v_policy_id INT;
+    DECLARE v_policy_ids JSON;
 
     IF v_query_text IS NULL OR TRIM(v_query_text) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'A query log entry needs the query text.',
@@ -41,9 +41,25 @@ BEGIN
     END IF;
 
     SET NEW.query_type = COALESCE(NEW.query_type, infer_query_type(v_query_text));
-    CALL apply_pii_policies(v_query_text, v_policy_id);
+    CALL apply_pii_policies(v_query_text, v_policy_ids);
     SET NEW.query_text = v_query_text;
     SET NEW.created_at = CURRENT_TIMESTAMP;
+    SET @aperio_query_pii_ids = v_policy_ids;
+END$$
+
+-- The BEFORE INSERT triggers redact the text but can't write the join rows yet (the log row
+-- doesn't exist and QueryLog's query_id isn't assigned), so they pass the policy IDs to the
+-- AFTER INSERT triggers in @aperio_query_pii_ids / @aperio_change_pii_ids.
+
+CREATE TRIGGER query_log_after_insert
+AFTER INSERT ON QueryLog
+FOR EACH ROW
+BEGIN
+    INSERT INTO QueryLogPIIPolicies (query_id, policy_id)
+        SELECT DISTINCT NEW.query_id, ids.policy_id
+            FROM JSON_TABLE(COALESCE(@aperio_query_pii_ids, JSON_ARRAY()), '$[*]'
+                            COLUMNS (policy_id INT PATH '$')) AS ids;
+    SET @aperio_query_pii_ids = NULL;
 END$$
 
 CREATE TRIGGER query_log_before_update
@@ -68,14 +84,25 @@ FOR EACH ROW
 BEGIN
     DECLARE v_old_data TEXT DEFAULT NEW.old_data;
     DECLARE v_updated_data TEXT DEFAULT NEW.updated_data;
-    DECLARE v_old_policy_id INT;
-    DECLARE v_updated_policy_id INT;
+    DECLARE v_old_policy_ids JSON;
+    DECLARE v_updated_policy_ids JSON;
 
-    CALL apply_pii_policies(v_old_data, v_old_policy_id);
-    CALL apply_pii_policies(v_updated_data, v_updated_policy_id);
+    CALL apply_pii_policies(v_old_data, v_old_policy_ids);
+    CALL apply_pii_policies(v_updated_data, v_updated_policy_ids);
     SET NEW.old_data = v_old_data;
     SET NEW.updated_data = v_updated_data;
-    SET NEW.relevant_pii = COALESCE(v_updated_policy_id, v_old_policy_id);
+    SET @aperio_change_pii_ids = JSON_MERGE_PRESERVE(v_old_policy_ids, v_updated_policy_ids);
+END$$
+
+CREATE TRIGGER data_change_log_after_insert
+AFTER INSERT ON DataChangeLog
+FOR EACH ROW
+BEGIN
+    INSERT INTO DataChangePIIPolicies (query_id, result_id, experiment_id, research_id, policy_id)
+        SELECT DISTINCT NEW.query_id, NEW.result_id, NEW.experiment_id, NEW.research_id, ids.policy_id
+            FROM JSON_TABLE(COALESCE(@aperio_change_pii_ids, JSON_ARRAY()), '$[*]'
+                            COLUMNS (policy_id INT PATH '$')) AS ids;
+    SET @aperio_change_pii_ids = NULL;
 END$$
 
 CREATE TRIGGER data_change_log_before_update
