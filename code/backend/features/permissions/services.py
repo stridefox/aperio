@@ -14,6 +14,7 @@ from core.logging import Logger
 from core.response_model import ResponseModel, APIResponse
 from database.query_executor import QueryExecutor
 from features.permissions.schema.response import PermissionsResponse
+from features.permissions.exceptions import PermissionNotFound
 from features.permissions.query import PermissionsQuery
 
 class PermissionsService:
@@ -50,6 +51,9 @@ class PermissionsService:
             params = (limit, skip),
             return_single = False
         ) or []
+
+        if not query:
+            raise PermissionNotFound(request_id = request_id)
 
         self.permissions_service_logger.info("Permissions retrieved successfully [{}]".format(request_id))
         return ResponseModel(
