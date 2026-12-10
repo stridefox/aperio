@@ -10,7 +10,7 @@ RETURNS BOOLEAN
 DETERMINISTIC NO SQL
 COMMENT "Feature: Research | Validate author profession for Authors."
 BEGIN
-    RETURN LOWER(TRIM(profession)) IN ('professor', 'researcher', 'scientist', 'engineer', 'student', 'author', 'editor', 'medical practitioner', 'analyst', 'mental health professional', 'professor of practice', 'technical writer', 'archeologist', 'archivist', 'curator');
+    RETURN profession IS NOT NULL AND LOWER(TRIM(profession)) IN ('professor', 'researcher', 'scientist', 'engineer', 'student', 'author', 'editor', 'medical practitioner', 'analyst', 'mental health professional', 'professor of practice', 'technical writer', 'archeologist', 'archivist', 'curator');
 
 END$$
 
@@ -20,7 +20,7 @@ RETURNS BOOLEAN
 DETERMINISTIC NO SQL
 COMMENT "Feature: Research | Validate doi against REGEX for Literature."
 BEGIN
-    RETURN TRIM(doi) REGEXP '(10[.][0-9]{4,}[^\s"\/<>]*\/[^\s"<>]+)';
+    RETURN TRIM(doi) REGEXP '(10[.][0-9]{4,}[^\\s"\\/<>]*\/[^\\s"<>]+)';
 END$$
 
 -- validate source  REGEX // Source - https://stackoverflow.com/a/3809435

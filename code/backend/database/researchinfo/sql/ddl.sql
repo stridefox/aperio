@@ -194,7 +194,7 @@ CREATE TABLE IF NOT EXISTS TaskAssignment (
 -- TODO: Create linking table for deliverables and literatures (?)
 CREATE TABLE IF NOT EXISTS Literature (
     doi VARCHAR(255) PRIMARY KEY, -- possibly create gen/spec to use ISBN as key in future
-    title VARCHAR(64),
+    title VARCHAR(64) NOT NULL,
     source TEXT,
     deliverable_id INT NOT NULL,
     FOREIGN KEY (deliverable_id)
@@ -208,8 +208,8 @@ CREATE TABLE IF NOT EXISTS Authors (
     last_name VARCHAR(64),
     profession VARCHAR(64),
     active_since INT,
-    reference TEXT,
-    CONSTRAINT check_active_year CHECK (active_since >= 1900) -- TODO: put upper year check in author insert trigger
+    reference TEXT
+   -- CONSTRAINT check_active_year CHECK (active_since >= 1900) 
 ) COMMENT = "Features: Research | Provides the author information for each literature.";
 
 CREATE TABLE IF NOT EXISTS Attribution (
