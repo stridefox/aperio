@@ -19,6 +19,10 @@ class QueryExecutor:
     def _to_api_exception(self, error: Error) -> APIException:
         code = error.args[0] if error.args else None
 
+        # pymysql reads the error number as a signed 16-bit int, so 40013 arrives as -25523
+        if isinstance(code, int) and code < 0:
+            code += 65536
+
         # SIGNALs in the SQL routines use API status codes (e.g. 40011) as MYSQL_ERRNO
         if isinstance(code, int) and 40000 <= code < 60000:
             return APIException(api_status_code = code, api_status_message = error.args[1])

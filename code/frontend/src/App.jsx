@@ -7,6 +7,11 @@ import LoginPage from './pages/LoginPage'
 import MainMenuPage from './pages/MainMenuPage'
 import NotFoundPage from './pages/NotFoundPage'
 import PlaceholderPage from './pages/PlaceholderPage'
+import AuditLogPage from './pages/audit/AuditLogPage'
+
+const PAGE_COMPONENTS = {
+  '/audit': AuditLogPage,
+}
 
 function App() {
   return (
@@ -18,17 +23,20 @@ function App() {
         <Route element={<AppLayout />}>
           <Route index element={<MainMenuPage />} />
           {SECTIONS.flatMap((section) =>
-            section.pages.map((page) => (
-              <Route
-                key={page.path}
-                path={page.path}
-                element={
-                  <RequireRole roles={section.roles}>
-                    <PlaceholderPage page={page} />
-                  </RequireRole>
-                }
-              />
-            )),
+            section.pages.map((page) => {
+              const Page = PAGE_COMPONENTS[page.path] ?? PlaceholderPage
+              return (
+                <Route
+                  key={page.path}
+                  path={page.path}
+                  element={
+                    <RequireRole roles={section.roles}>
+                      <Page page={page} />
+                    </RequireRole>
+                  }
+                />
+              )
+            }),
           )}
           <Route path="*" element={<NotFoundPage />} />
         </Route>
