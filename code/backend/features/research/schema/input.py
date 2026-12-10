@@ -24,9 +24,9 @@ RESEARCHPROJ_COLTYPES = {
     'description': TypeAdapter(str | None)
 }
 
-class  CreateResearchProject (BaseModel):
+class  BaseResearchProject (BaseModel):
     """
-    Creates a new research project.
+    Hold research project.
 
     Args:
     started_on (datetime): Start date of project. May be null, will default to current.
@@ -45,6 +45,12 @@ class  CreateResearchProject (BaseModel):
     project_title: str | None
     description: str | None
 
+
+class  CreateResearchProject (BaseResearchProject):
+    """
+    Creates new project.
+    """
+    pass
 
 class  UpdateResearchProject (BaseModel):
     """

@@ -5,7 +5,7 @@
 
 from pymysql.connections import Connection
 from typing import Protocol, runtime_checkable, Any
-
+from datetime import datetime
 from core.response_model import ResponseModel
 from features.research.schema.response import ResearchActResponse
 
@@ -20,7 +20,7 @@ class ResearchInterface(Protocol):
         """
         ...
 
-    def create_research_project(self, db: Connection, started_on: datetime, expected_end_time: datetime, actual_end_time: datetime, is_tentative: bool, started_by: int, project_title: str, description: str,) -> ResponseModel[ResearchActResponse]:
+    def create_research_project(self, db: Connection, started_on: datetime, request_id: str, expected_end_time: datetime, actual_end_time: datetime, is_tentative: bool, started_by: int, project_title: str, description: str,) -> ResponseModel[ResearchActResponse]:
         """
         Creates a new research project in the database.
 
@@ -35,7 +35,7 @@ class ResearchInterface(Protocol):
             description (string): desc or notes
         """
 
-    def update_research_project(self, db: Connection, project_id: int, column_name: str, new_value: Any) -> ResponseModel[ResearchActResponse]:
+    def update_research_project(self, db: Connection, project_id: int, column_name: str, request_id: str, new_value: Any) -> ResponseModel[ResearchActResponse]:
         """
         Updates an existing research project in the database.
 
@@ -46,7 +46,7 @@ class ResearchInterface(Protocol):
             new_value (Any): New value     
         """
 
-    def get_research_project(self, db: Connection, project_id: int) -> ResponseModel[ResearchActResponse]:
+    def get_research_project(self, db: Connection, request_id: str, project_id: int) -> ResponseModel[ResearchActResponse]:
         """
         Retrieves research project details from the database based on provided project_id.
 
@@ -55,7 +55,7 @@ class ResearchInterface(Protocol):
             project_id (int): The unique identifier of the research project to retrieve.
         """
 
-    def delete_research_project(self, db: Connection, project_id: int) -> ResponseModel:    
+    def delete_research_project(self, db: Connection, request_id: str, project_id: int) -> ResponseModel:    
         """
         Deletes a research project from the database based on provided project_id.
 
