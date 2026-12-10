@@ -41,11 +41,22 @@ class UserService(UserInterface):
     @property
     def purpose(self) -> str:
         return "Handles user creation, updates, suspension, deletion, and retrieval."
-    
+
+    def _actor_id(self, actor_username: str, db: Connection, request_id: str) -> int:
+        actor = self.queryagent.execute_query(
+            db_connection = db,
+            query = self.user_query.VIEW_USER_BY_USERNAME,
+            params = (actor_username,)
+        )
+        if not actor:
+            raise UserNotFoundError("The logged-in user no longer exists.", request_id = request_id)
+        return actor["user_id"]
+
     def add_new_user(
-        self, 
-        user_details: UserDetails, 
-        db: Connection, 
+        self,
+        user_details: UserDetails,
+        actor_username: str,
+        db: Connection,
         request_id: str
     ) -> ResponseModel[UserResponse]:
         user_logger.info(
@@ -71,15 +82,14 @@ class UserService(UserInterface):
                 user_details.is_active,
                 user_details.role_id,
                 user_details.supervisor_id,
-                user_details.created_by
+                self._actor_id(actor_username, db, request_id)
             )
         )
 
-        # Fetching the newly created user record
+        # Fetching the newly created user record (by ID, since the insert trigger trims the username)
         query = self.queryagent.execute_query(
             db_connection = db,
-            query = self.user_query.VIEW_USER_BY_USERNAME,
-            params = (user_details.username,)
+            query = self.user_query.VIEW_LAST_INSERTED_USER
         )
 
         if query: 
@@ -102,6 +112,7 @@ class UserService(UserInterface):
         self,
         user_id: int,
         new_password: SecretStr,
+        actor_username: str,
         db: Connection,
         request_id: str,
     ):
@@ -117,6 +128,7 @@ class UserService(UserInterface):
                 self.password_manager.encrypt_password(
                     new_password.get_secret_value()
                 ),
+                self._actor_id(actor_username, db, request_id),
                 user_id
             )
         )
@@ -150,9 +162,10 @@ class UserService(UserInterface):
     def suspend_user(
         self,
         user_id: int,
+        actor_username: str,
         db: Connection,
         request_id: str,
-    ): 
+    ):
         user_logger.info(
             "PUT /users/suspend [{}] - Suspend user request received for user: {}".format(request_id, user_id)
         )
@@ -160,8 +173,8 @@ class UserService(UserInterface):
         # Calling the query to suspend user
         self.queryagent.execute_query(
             db_connection = db, 
-            query = self.user_query.SUSPEND_USER, 
-            params = (user_id,)
+            query = self.user_query.SUSPEND_USER,
+            params = (self._actor_id(actor_username, db, request_id), user_id)
         )
 
         # Fetching the suspended user record

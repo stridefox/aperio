@@ -28,6 +28,7 @@ class UserInterface(Protocol):
         self,
         user_id: int,
         new_password: Annotated[SecretStr, "The new password of the user"],
+        actor_username: str,
         db: Connection,
         request_id: str,
     ) -> ResponseModel[UserResponse]:
@@ -37,6 +38,7 @@ class UserInterface(Protocol):
         Args:
             user_id (int): The ID of the user.
             new_password (Annotated[SecretStr, "The new password of the user"]): The new password of the user.
+            actor_username (str): The username of the logged-in user making the change.
             db (Connection): The database connection.
             request_id (str): The request ID.
         
@@ -47,6 +49,7 @@ class UserInterface(Protocol):
     def add_new_user(
         self,
         user_details: UserDetails,
+        actor_username: str,
         db: Connection,
         request_id: str,
     ) -> ResponseModel[UserResponse]:
@@ -55,6 +58,7 @@ class UserInterface(Protocol):
         
         Args:
             user_details (UserDetails): The details of the user.
+            actor_username (str): The username of the logged-in user creating the user.
             db (Connection): The database connection.
             request_id (str): The request ID.
         
@@ -83,6 +87,7 @@ class UserInterface(Protocol):
     def suspend_user(
         self,
         user_id: int,
+        actor_username: str,
         db: Connection,
         request_id: str,
     ) -> ResponseModel[UserResponse]:
@@ -91,6 +96,7 @@ class UserInterface(Protocol):
         
         Args:
             user_id (int): The ID of the user.
+            actor_username (str): The username of the logged-in user suspending the user.
             db (Connection): The database connection.
             request_id (str): The request ID.
         
