@@ -11,11 +11,10 @@ from typing import List
 from core.response_model import ResponseModel, APIResponse
 from core.logging import Logger
 from database.query_executor import QueryExecutor
-from features.auth.schema.input import UserInformation
 from features.research.deliverables.query import LiteratureQuery
 from features.research.exceptions import NotFound
 from features.research.literatures.schema.input import author, InputLiteratureDetails, AuthorDetails
-from features.research.literatures.schema.response import LiteratureResponse, AuthorResponse
+from features.research.literatures.schema.response import LiteratureResponse, AuthorResponse, WorkResponse
 from features.research.literatures.interfaces import LiteratureInterface
 #from features.research.literatures.exceptions import
 
@@ -30,7 +29,6 @@ class LiteratureServices(LiteratureInterface):
 
     def create_literature(self, db: Connection,
                           request_id: str,
-                          user_info: UserInformation,
                           inputinfo: InputLiteratureDetails
                           ) -> ResponseModel[LiteratureResponse]:
         """
@@ -42,11 +40,22 @@ class LiteratureServices(LiteratureInterface):
             user_info (UserInformation): The logged-in user creating the deliverable.
             inputinfo (InputLiteratureDetails): The literature input details.
         """
+        self.res_service_logger.info("Adding a new literature entry [{}]".format(request_id))
+
+        self.queryagent.execute_query(
+            db_connection = db,
+            query = self.deliverable_query.CREATELITENTRY,
+            params = (
+                inputinfo.doi,
+                inputinfo.title,
+                inputinfo.source,
+                inputinfo.deliverable_id,
+            )
+        )
 
     def update_literature(self, db: Connection,
                           request_id: str,
                           doi: str,
-                          user_info: UserInformation,
                           inputinfo: InputLiteratureDetails
                           ) -> ResponseModel[LiteratureResponse]:
         """
@@ -57,14 +66,54 @@ class LiteratureServices(LiteratureInterface):
             request_id (int): The ID of the request made. 
             doi (str): ID of the literature entry to be updated.
             deliverable_data (DeliverableInput): The deliverable data to be added.
-            user_info (UserInformation): The logged-in user creating the deliverable.
             request_id (str): ID of the request made.
         """
+        self.res_service_logger.info("Updating a new literature entry [{}]".format(request_id))
+        
+        # check that literature entry exists
+        query = self.queryagent.execute_query(
+                    db_connection = db,
+                    query = self.deliverable_query.GETLITENTRY,
+                    params = (doi,)
+        )
+        if not query:
+            raise NotFound("Literature entry not found.")   
+        else:
+            # call query
+            self.queryagent.execute_query(
+                    db_connection = db,
+                    query = self.deliverable_query.EDITLITENTRY,
+                    params = (inputinfo.doi,
+                        inputinfo.title,
+                        inputinfo.source,
+                        inputinfo.deliverable_id,)         
+            ) 
+
+            # Query to get the updated data
+            updated = self.queryagent.execute_query(
+                db_connection = db,
+                query = self.deliverable_query.GETLITENTRY,
+                params = (inputinfo.doi,
+                    inputinfo.title,
+                    inputinfo.source,
+                    inputinfo.deliverable_id,)         
+                ) 
+
+            self.res_service_logger.info("Literature entry updated successfully [{}]".format(request_id))
+            return ResponseModel(
+                server_status_code = status.HTTP_200_OK,
+                request_id = request_id,
+                api_data = APIResponse(
+                    api_status_code = 20000,
+                    api_status_message = "Literature entry updated successfully",
+                    data = LiteratureResponse(**updated)
+                )
+            ).to_json_response()      
+            
  
     def update_authors(self, db: Connection,
                           request_id: str,
                           author_id: int,
-                          user_info: UserInformation,
                           inputinfo: AuthorDetails
                           ) -> ResponseModel[LiteratureResponse]:
         """
@@ -75,89 +124,268 @@ class LiteratureServices(LiteratureInterface):
             request_id (int): The ID of the request made. 
             author_id (int): ID of the author entry to be updated.
             deliverable_data (DeliverableInput): The deliverable data to be added.
-            user_info (UserInformation): The logged-in user creating the deliverable.
             request_id (str): ID of the request made.
         """
+        self.res_service_logger.info("Updating an author entry [{}]".format(request_id))
+        
+        # check that author entry exists
+        query = self.queryagent.execute_query(
+                            db_connection = db,
+                            query = self.deliverable_query.AUTHOREXISTS,
+                            params = (author_id,)
+                )
+        if not query:
+               raise NotFound("Author entry not found.")   
+        else:
+            # call query
+            self.queryagent.execute_query(
+                db_connection = db,
+                query = self.deliverable_query.EDITAUTHORENTRY,
+                params = (inputinfo.first_name,
+                        inputinfo.last_name,
+                        inputinfo.profession,
+                        inputinfo.active_since,
+                        inputinfo.reference,)         
+            )
 
-    def get_literature(self, db: Connection, user_info: UserInformation, request_id: str, doi: str) -> ResponseModel[LiteratureResponse]:
+            # Query to get the updated data
+            updated = self.queryagent.execute_query(
+                db_connection = db,
+                query = self.deliverable_query.AUTHOREXISTS,
+                params = (author_id,)         
+                ) 
+
+            self.res_service_logger.info("Author updated successfully [{}]".format(request_id))
+            return ResponseModel(
+                server_status_code = status.HTTP_200_OK,
+                request_id = request_id,
+                api_data = APIResponse(
+                    api_status_code = 20000,
+                    api_status_message = "Author entry updated successfully",
+                    data = LiteratureResponse(**updated)
+                )
+            ).to_json_response()              
+
+
+    def get_literature(self, db: Connection, request_id: str, doi: str) -> ResponseModel[LiteratureResponse]:
         """
-        Retrieves a specific literature entry from the database.
+        Retrieves a specific literature entry work info from the database.
         
         Args:
             db (Connection): The database connection object.
             request_id (int): The ID of the request made. 
-            user_info (UserInformation): The logged-in user creating the deliverable.
             doi (str): doi (digital object identifier) is given to most written media. Serving as p-key.
         """
+        self.res_service_logger.info("Fetching work details [{}]".format(request_id))
+
+        query = self.queryagent.execute_query(
+            db_connection = db,
+            query = self.deliverable_query.GETWORKINFO,
+            params = (doi,)         
+            ) 
+
+        self.res_service_logger.info("Fetch successful [{}]".format(request_id))
+        return ResponseModel(
+            server_status_code = status.HTTP_200_OK,
+            request_id = request_id,
+            api_data = APIResponse(
+                api_status_code = 20000,
+                api_status_message = "Fetch successful",
+                data = WorkResponse(**query)
+            )
+        ).to_json_response()           
 
       
-    def delete_literature(self, db: Connection, user_info: UserInformation, request_id: str, doi: str) -> ResponseModel:
+    def delete_literature(self, db: Connection, request_id: str, doi: str) -> ResponseModel:
         """
         Validates input and deletes a specific literature entry from the database.
         
         Args:
             db (Connection): The database connection object.
             request_id (int): The ID of the request made. 
-            user_info (UserInformation): The logged-in user creating the deliverable.
             doi (str): doi (digital object identifier) is given to most written media. Serving as p-key.
         """
+        self.res_service_logger.info("Deleting a literature entry [{}]".format(request_id))
 
-    def list_all_literature(self, db: Connection, user_info: UserInformation, request_id: str, research_project_id: int) -> ResponseModel[List[LiteratureResponse]]:
-        """
-        Lists all literature entries associated with a given research project.
+         # check that literature entry exists
+        query = self.queryagent.execute_query(
+                    db_connection = db,
+                    query = self.deliverable_query.GETLITENTRY,
+                    params = (doi,)
+        )
+        if not query:
+            raise NotFound("Literature entry not found.") 
 
-        Args:
-            db (Connection): The database connection object.
-            request_id (int): The ID of the request made. 
-            user_info (UserInformation): The logged-in user creating the deliverable.
-            research_project_id (int): relevant project.
-        
-        """
-    
-    def list_deliverable_literature(self, db: Connection, user_info: UserInformation, request_id: str, deliverable_id: int) ->ResponseModel[List[LiteratureResponse]]:
-        """
-        Lists all literature entries associated with a given deliverable.
-        
-        Args:
-            db (Connection): The database connection object.
-            request_id (int): The ID of the request made. 
-            user_info (UserInformation): The logged-in user creating the deliverable.
-            deliverable_id (int): relevant deliverable.
-        
-        """
+        self.queryagent.execute_query(
+            db_connection = db,
+            query = self.deliverable_query.DELETELITENTRY,
+            params = (doi,)
+        ) 
+        self.res_service_logger.info("Deletion successful [{}]".format(request_id))
+        return ResponseModel(
+            server_status_code = status.HTTP_200_OK,
+            request_id = request_id,
+            api_data = APIResponse(
+                api_status_code = 20000,
+                api_status_message = "Deletion successful",
+                data = LiteratureResponse(**query)
+            )
+        ).to_json_response() 
 
-    def search_all_literature_by_author(self, db: Connection, user_info: UserInformation, request_id: str, author_id: int) -> ResponseModel[List[LiteratureResponse]]:
-        """
-        Searches for literature entries (database-wide) based on author.
-        
-        Args:
-            db (Connection): The database connection object.
-            request_id (int): The ID of the request made. 
-            user_info (UserInformation): The logged-in user creating the deliverable.
-            author_id (int): relevant author.
-                
-        """
-
-    def delete_author(self, db: Connection, user_info: UserInformation, request_id: str, author_id: int) -> ResponseModel:
+    def delete_author(self, db: Connection, request_id: str, author_id: int) -> ResponseModel:
         """
         Deletes a specific author entry from the database.
         
         Args:
             db (Connection): The database connection object.
             request_id (int): The ID of the request made. 
-            user_info (UserInformation): The logged-in user creating the deliverable.
             author_id (int): relevant author.
         """
+        self.res_service_logger.info("Deleting author entry [{}]".format(request_id))
+                
+        # check that author entry exists
+        query = self.queryagent.execute_query(
+                            db_connection = db,
+                            query = self.deliverable_query.AUTHOREXISTS,
+                            params = (author_id,)
+                )
+        if not query:
+                raise NotFound("Author entry not found.")  
+
+        # delete call
+        self.queryagent.execute_query(
+            db_connection = db,
+            query = self.deliverable_query.DELETEAUTHORENTRY,
+            params = (author_id,)
+        )
+        self.res_service_logger.info("Deletion successful [{}]".format(request_id))
+        return ResponseModel(
+            server_status_code = status.HTTP_200_OK,
+            request_id = request_id,
+            api_data = APIResponse(
+                api_status_code = 20000,
+                api_status_message = "Deletion successful",
+                data = AuthorResponse(**query)
+            )
+        ).to_json_response()
 
 
-    def find_author(self, db: Connection, user_info: UserInformation, request_id: str, fn: str, ln: str) -> ResponseModel[List[AuthorResponse]]:
+
+    def list_all_literature(self, db: Connection, request_id: str, research_project_id: int) -> ResponseModel[List[WorkResponse]]:
+        """
+        Lists all literature entries work info associated with a given research project.
+
+        Args:
+            db (Connection): The database connection object.
+            request_id (int): The ID of the request made. 
+            research_project_id (int): relevant project.
+        """
+        self.res_service_logger.info("Fetching literature entries by project [{}]".format(request_id))
+        query = self.queryagent.execute_query(
+                    db_connection = db,
+                    query = self.deliverable_query.GETWORKINFOBYPROJ,
+                    params = (research_project_id,),
+                    return_single = False         
+                    ) 
+        
+        self.res_service_logger.info("Fetch successful [{}]".format(request_id))
+        return ResponseModel(
+            server_status_code = status.HTTP_200_OK,
+            request_id = request_id,
+            api_data = APIResponse(
+                api_status_code = 20000,
+                api_status_message = "Fetch successful",
+                data = [WorkResponse(**query) for query in (query or [])]
+            )
+        ).to_json_response()           
+        
+    
+    def list_deliverable_literature(self, db: Connection, request_id: str, deliverable_id: int) ->ResponseModel[List[LiteratureResponse]]:
+        """
+        Lists all literature entries associated with a given deliverable.
+        
+        Args:
+            db (Connection): The database connection object.
+            request_id (int): The ID of the request made. 
+            deliverable_id (int): relevant deliverable.
+        """
+        self.res_service_logger.info("Fetching literature entries by deliverable [{}]".format(request_id))
+        query = self.queryagent.execute_query(
+                    db_connection = db,
+                    query = self.deliverable_query.GETWORKINFOBYDELIVERABLE,
+                    params = (deliverable_id,),
+                    return_single = False         
+                    ) 
+        
+        self.res_service_logger.info("Literature entry updated successfully [{}]".format(request_id))
+        return ResponseModel(
+            server_status_code = status.HTTP_200_OK,
+            request_id = request_id,
+            api_data = APIResponse(
+                api_status_code = 20000,
+                api_status_message = "Fetch successful",
+                data = [WorkResponse(**query) for query in (query or [])]
+            )      
+        ).to_json_response()   
+    
+    def search_all_literature_by_author(self, db: Connection, request_id: str, fn: str, ln: str) -> ResponseModel[List[LiteratureResponse]]:
+        """
+        Searches for literature entries (database-wide) based on author.
+        
+        Args:
+            db (Connection): The database connection object.
+            request_id (int): The ID of the request made. 
+            fn (str): relevant author first name.  
+            ln (str): relevant author last name.            
+        """
+        self.res_service_logger.info("Fetching literature entries by author [{}]".format(request_id))
+        query = self.queryagent.execute_query(
+                    db_connection = db,
+                    query = self.deliverable_query.GETWORKINFOBYAUTHOR,
+                    params = (ln, fn,),
+                    return_single = False         
+                    ) 
+        
+        self.res_service_logger.info("Fetch successful [{}]".format(request_id))
+        return ResponseModel(
+            server_status_code = status.HTTP_200_OK,
+            request_id = request_id,
+            api_data = APIResponse(
+                api_status_code = 20000,
+                api_status_message = "Fetch successful",
+                data = WorkResponse(**query)
+            )
+        ).to_json_response()                   
+
+
+
+
+    def find_author(self, db: Connection, request_id: str, fn: str, ln: str) -> ResponseModel[List[AuthorResponse]]:
         """
         Find author by name.
 
         Args:
             db (Connection): The database connection object.
             request_id (int): The ID of the request made. 
-            user_info (UserInformation): The logged-in user creating the deliverable..
             fn (str): relevant author.
             ln (str): relevant author.
-        """                                   
+        """  
+        self.res_service_logger.info("Finding author entries by name [{}]".format(request_id))
+        query = self.queryagent.execute_query(
+                    db_connection = db,
+                    query = self.deliverable_query.AUTHORBYNAME,
+                    params = (fn, ln,),
+                    return_single = False         
+                    ) 
+        
+        self.res_service_logger.info("Fetch successful [{}]".format(request_id))
+        return ResponseModel(
+            server_status_code = status.HTTP_200_OK,
+            request_id = request_id,
+            api_data = APIResponse(
+                api_status_code = 20000,
+                api_status_message = "Fetch successful",
+                data = [AuthorResponse(**query) for query in (query or [])]
+            )
+        ).to_json_response()                                                     
+    
