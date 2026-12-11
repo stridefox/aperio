@@ -15,9 +15,14 @@ class ExperimentQuery:
     VALUES (%s, %s, %s, %s, %s, %s, %s)    
     """
 
+    GET_NEWEST = """
+    SELECT * FROM ExperimentDetails
+    WHERE experiment_id = LAST_INSERT_ID()
+    """
+
     EDIT_EXP_DETAILS = """
     UPDATE ExperimentDetails 
-    SET experiment_id = %s,
+    SET 
         research_id = %s,
         deliverable_id = %s,
         experiment_title = %s,
@@ -29,13 +34,44 @@ class ExperimentQuery:
 
     DELETE_EXP_DETAILS = """
     DELETE FROM ExperimentDetails 
-    WHERE experiment_id = %s AND research_id = %s
+    WHERE experiment_id = %s 
     """
 
     GET_EXP_DETAILS = """
     SELECT * FROM ExperimentDetails 
     WHERE experiment_id = %s
     """
+
+
+    DELIVERABLE_CHECK = """
+    SELECT *
+    FROM Deliverables
+    Where deliverable_id = %s
+    """
+
+    DELIVERABLE_EXPERIMENTS = """
+    SELECT ExperimentDetails.*
+    FROM ExperimentDetails JOIN Deliverables ON ExperimentDetails.deliverable_id = Deliverables.deliverable_id 
+    Where ExperimentDetails.deliverable_id = %s
+    """
+
+    PROJECT_CHECK = """
+    SELECT *
+    FROM Research
+    Where research_id = %s
+    """
+
+    
+    DELIVERABLE_EXPERIMENTS = """
+    SELECT ExperimentDetails.*
+    FROM ExperimentDetails 
+    JOIN Deliverables ON ExperimentDetails.deliverable_id = Deliverables.deliverable_id
+    JOIN Research ON Deliverables.research_id = Research.research_id
+    Where Deliverables.deliverable_id = %s
+    """
+
+
+
 
     ADD_RESULT_ENTRY = """
     INSERT INTO ExperimentResults (experiment_id,

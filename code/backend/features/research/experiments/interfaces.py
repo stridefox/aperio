@@ -12,8 +12,9 @@ from typing import Protocol, runtime_checkable, List
 
 # Importing from local modules
 from core.response_model import ResponseModel
+from features.users.schema.input import UserInformation
 from features.research.experiments.schema.input import ExperimentInput, ExperimentResultsInput
-from features.research.experiments.schema.response import ExperimentResponse, ExperimentResultsResponse
+from features.research.experiments.schema.response import ExperimentResponse, ExperimentResultsResponse, ExperimentQueryResponse
 
 
 @runtime_checkable
@@ -26,35 +27,37 @@ class ExperimentInterface(Protocol):
         """
         ...
 
-    def create_experiment(
+    def create_experimentdetails(
         self, 
-        db: Connection, 
-        experiment_info: ExperimentInput) -> ResponseModel[ExperimentResponse]:
+        db: Connection,
+        request_id: str, 
+        experiment_info: ExperimentInput,
+        user_info: UserInformation) -> ResponseModel[ExperimentResponse]:
         """
         Validate input and create experiment entry.
 
         Args:
-            db (Connection): The database connection object.
-            experiment_id (int): The identifier of the relevant experiment.
-            deliverable_id (int): The unique identifier of the relevant deliverable.
-            experiment_title (str): Title of the experiments.
-            experiment_desc (str): Description
-            experiment_method (str): Method explained.
+           db (Connection): The database connection object.
+            request_id (int): The ID of the request made. 
+            experiment_info (ExperimentInput): New values to be set.
+            user_info (UserInformation): Information to be passed along.
         """
 
-    def get_experiment(
+    def get_experimentdetails(
             self, 
-            db: Connection, 
+            db: Connection,
+            request_id: str,  
             experiment_id: int) -> ResponseModel[ExperimentResponse]:
         """
         Return experiment details.
 
         Args:
             db (Connection): The database connection object.
+            request_id (int): The ID of the request made. 
             experiment_id (int): The identifier of the relevant experiment.
         """
 
-    def update_experiment(
+    def update_experimentdetails(
             self, 
             db: Connection, 
             experiment_id: int, 
@@ -64,14 +67,15 @@ class ExperimentInterface(Protocol):
 
         Args:
             db (Connection): The database connection object.
-            experiment_id (int): The identifier of the relevant experiment.
-            column_name (str): Column to change
-            new_value (Any): New value          
+            request_id (int): The ID of the request made. 
+            experiment_id (int): The identifier of the relevant experiment.  
+            experiment_info (ExperimentInput): New values to be set.
         """
 
-    def delete_experiment(
+    def delete_experimentdetails(
             self, 
             db: Connection, 
+            request_id: str,
             experiment_id: int
         ) -> ResponseModel[ExperimentResponse]:
         """
@@ -79,8 +83,43 @@ class ExperimentInterface(Protocol):
 
         Args:
             db (Connection): The database connection object.
-            experiment_id (int): The identifier of the relevant experiment.
+            request_id (int): The ID of the request made.
+            experiment_id (int): The identifier of the relevant experiment.   
         """
+
+    def list_deliverable_experiments(self, 
+        db: Connection,
+        request_id: str,
+        deliverable_id: int,
+        skip: int = 0, 
+        limit: int = 15) -> ResponseModel[List[ExperimentResponse]]:
+        """
+        List all experiments within a deliverable.
+
+        Args:
+            db (Connection): The database connection object.
+            request_id (int): The ID of the request made.
+            deliverable_id (int): The identifier of the relevant deliverable.   
+        """
+
+    def list_project_experiments(self, 
+                db: Connection,
+                request_id: str,
+                project_id: int,
+                skip: int = 0, 
+                limit: int = 15) -> ResponseModel[List[ExperimentResponse]]:
+        """
+        List all experiments within a project.
+
+        Args:
+            db (Connection): The database connection object.
+            request_id (int): The ID of the request made.
+            project_id (int): The identifier of the relevant project.   
+        """
+
+
+    ########################
+
 
     def import_experiment_results(
             self, 
@@ -91,10 +130,9 @@ class ExperimentInterface(Protocol):
         """
         Mass-updates experiment results from a file.
 
-        Args:
-            db (Connection): The database connection object.
-            experiment_id (int): The identifier of the relevant experiment.
-            file (UploadFile): file with values.        
+         Args:
+                   db (Connection): The database connection object.
+                    request_id (int): The ID of the request made.   
         """
 
     def create_experiment_results(
@@ -105,11 +143,10 @@ class ExperimentInterface(Protocol):
         ) -> ResponseModel:
         """
         Add a new result.
-
+        
         Args:
             db (Connection): The database connection object.
-            experiment_id (int): The identifier of the relevant experiment.
-            research_data (dict): A dictionary containing the data. Validation of the data should be performed in this method.    
+            request_id (int): The ID of the request made. 
         """
 
     def edit_experiment_result(
@@ -120,12 +157,9 @@ class ExperimentInterface(Protocol):
         """
         Edit experiment-specific results where where_clause = true.
 
-        Args:
-            db (Connection): The database connection object.
-            experiment_id (int): The identifier of the relevant experiment.
-            column_name (str): Column to change
-            new_value (Any): New value     
-            where_clause (str):
+         Args:
+                   db (Connection): The database connection object.
+                    request_id (int): The ID of the request made. :
         """
 
     def delete_experiment_result(
@@ -136,17 +170,16 @@ class ExperimentInterface(Protocol):
         """
         Deletes entries where where_clause = true.
 
-        Args:
-            db (Connection): The database connection object.
-            experiment_id (int): The identifier of the relevant experiment.
-            where_clause (str): Predicate.
+         Args:
+                   db (Connection): The database connection object.
+                    request_id (int): The ID of the request made. 
         """ 
 
-    def query_result_data(self, db: Connection, experiment_id: int, query: str) -> ResponseModel[ExperimentQueryResponse]:
+    def query_result_data(self, db: Connection, experiment_id: int, query: str, skip: int = 0, limit: int = 15) -> ResponseModel[List[ExperimentQueryResponse]]:
         """
         Run queries on all result_data in given experiment. 
 
         Args:
-            db (Connection): The database connection object.
-            query (str): SQL query        
+                   db (Connection): The database connection object.
+                    request_id (int): The ID of the request made.        
         """    
