@@ -3,7 +3,7 @@ CREATE DATABASE IF NOT EXISTS aperio_research_catalog;
 USE aperio_research_catalog;
 SET FOREIGN_KEY_CHECKS = 0;
 
--- TODO {@mianaomi}: Can we use DATETIME instead of TIMESTAMP? Would that be better?
+
 CREATE TABLE IF NOT EXISTS Users (
     user_id INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(30) NOT NULL UNIQUE,
@@ -121,8 +121,6 @@ CREATE TABLE IF NOT EXISTS UserToResearch (
     research_id INT NOT NULL,
     created_by INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_by INT,
-    updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
