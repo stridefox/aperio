@@ -17,6 +17,7 @@ class ResearchQuery:
 
     UPDATE_PROJ = """
     UPDATE Research
+<<<<<<< HEAD
     SET 
         started_on = %s,
         expected_end_time = %s,
@@ -25,6 +26,9 @@ class ResearchQuery:
         started_by = %s,
         project_title = %s,
         description = %s
+=======
+    SET `{column_name}` = %s
+>>>>>>> origin/main
     WHERE research_id = %s
     """
 
@@ -39,6 +43,7 @@ class ResearchQuery:
     DEL_PROJ = """
         DELETE FROM Research
         WHERE research_id = %s
+<<<<<<< HEAD
     """
 
     GET_LATEST = """
@@ -46,6 +51,17 @@ class ResearchQuery:
     """
 
     CREATE_USER_ASSIGNMENT = """
+=======
+        
+    """
+
+    GETLATEST = """
+        SELECT * FROM Research WHERE research_id = LAST_INSERT_ID()
+        
+    """
+
+    CREATEUSERASSIGNMENT = """
+>>>>>>> origin/main
     INSERT INTO UserToResearch (research_id, user_id) VALUES (%s, %s)
     """
 
@@ -65,7 +81,7 @@ class ResearchQuery:
 
     USER_EXIST = """
     SELECT * FROM Users
-    WHERE user_id = %s;
+    WHERE user_id = %s
     """
 
     ASSIGNMENT_EXISTS = """
