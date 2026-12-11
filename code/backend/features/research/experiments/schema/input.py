@@ -4,7 +4,6 @@
 
 
 # Importing the necessary modules 
-from fastapi import HTTPException
 from pydantic import BaseModel, field_validator, Field, PositiveInt, TypeAdapter, ValidationInfo
 from typing import Annotated, Any
 from decimal import Decimal
@@ -78,7 +77,7 @@ class UpdateExperimentDetails(BaseModel):
         try: 
             return expected_type.validate_python(value)
         except Exception as e:
-            raise HTTPException(status_code=422, detail=str(e))  
+            raise ValueError(str(e))  
 
     
 class DeleteExperimentDetails(BaseModel):
@@ -150,7 +149,7 @@ class UpdateExperimentData(BaseModel):
         try: 
             return expected_type.validate_python(value)
         except Exception as e:
-            raise HTTPException(status_code=422, detail=str(e))  
+            raise ValueError(str(e))  
 
     
 

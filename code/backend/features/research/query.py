@@ -12,32 +12,32 @@ class ResearchQuery:
             started_by,
             project_title,
             description)
-    VALUES (%s, %s, %s, %s, %s, %s, %s);
+    VALUES (COALESCE(%s, CURRENT_TIMESTAMP), %s, %s, COALESCE(%s, FALSE), %s, %s, %s);
     """
 
     UPDATEPROJ = """
     UPDATE Research
     SET `{column_name}` = %s
-    WHERE research_id = %s; 
+    WHERE research_id = %s;
     """
-
 
     GETPROJ = """
-        SELECT research_id, started_on,  expected_end_time, actual_end_time, is_tentative, description, started_by, project_title, updated_by, updated_at
-        FROM Research
-        WHERE research_id = %s;
+    SELECT research_id, started_on, expected_end_time, actual_end_time, is_tentative, description,
+           started_by, project_title, updated_by, updated_at
+    FROM Research
+    WHERE research_id = %s;
     """
 
-
     DELPROJ = """
-        DELETE FROM Research
-        WHERE research_id = %s;
-        
+    DELETE FROM Research
+    WHERE research_id = %s;
     """
 
     GETLATEST = """
-        SELECT * FROM Research WHERE research_id = LAST_INSERT_ID();
-        
+    SELECT research_id, started_on, expected_end_time, actual_end_time, is_tentative, description,
+           started_by, project_title, updated_by, updated_at
+    FROM Research
+    WHERE research_id = LAST_INSERT_ID();
     """
 
     CREATEUSERASSIGNMENT = """
@@ -49,15 +49,19 @@ class ResearchQuery:
     WHERE research_id = %s AND user_id = %s;
     """
 
+    GETUSERASSIGNMENT = """
+    SELECT 1 FROM UserToResearch
+    WHERE research_id = %s AND user_id = %s;
+    """
+
     SHOWASSIGNEDUSERS = """
-    SELECT * 
-    FROM Users 
+    SELECT Users.*
+    FROM Users
         JOIN UserToResearch ON Users.user_id = UserToResearch.user_id
-        JOIN Research ON UserToResearch.research_id = Research.research_id
-    WHERE Research.research_id = %s
+    WHERE UserToResearch.research_id = %s;
     """
 
     USEREXIST = """
-    SELECT * FROM Users
+    SELECT 1 FROM Users
     WHERE user_id = %s;
     """

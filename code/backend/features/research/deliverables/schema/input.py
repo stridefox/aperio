@@ -6,7 +6,6 @@
 from pydantic import BaseModel, TypeAdapter, Field, field_validator, PositiveInt, ValidationInfo
 from typing import Any, Annotated, Literal
 from datetime import datetime
-from fastapi import HTTPException
 
 DELIVERABLEDETAILS_COLTYPES = {
         'original_due': TypeAdapter(datetime),
@@ -91,7 +90,7 @@ class UpdateDeliverableDetails(BaseModel):
             try: 
                 return expected_type.validate_python(value)
             except Exception as e:
-                raise HTTPException(status_code=422, detail=str(e))  
+                raise ValueError(str(e))  
     
 
 

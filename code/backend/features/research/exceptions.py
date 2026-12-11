@@ -21,3 +21,7 @@ class InvalidInput(APIException):
     api_status_code = 40000
     api_status_message = "Invalid input data for research resource"
 
+class AlreadyAssigned(APIException):
+    api_status_code = 40900
+    api_status_message = "User is already assigned"
+

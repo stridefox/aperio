@@ -20,6 +20,7 @@ class ResearchActResponse(BaseModel):
         updated_by (int): last user to edit
         updated_at (datetime): last time of modification
     """
+    research_id: int
     started_on: datetime | None
     expected_end_time: datetime
     actual_end_time: datetime | None

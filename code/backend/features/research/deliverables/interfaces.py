@@ -96,15 +96,3 @@ class DeliverableInterface(Protocol):
                 db (Connection): The database connection object.
                 deliverable_id (int): deliverable id
             """
-
-
-    def deassign_task(self, db: Connection, deliverable_id: int, user_id: int, request_id: str) -> ResponseModel:
-            """
-            Remove the assignment of a deliverable from a user.
-            
-            Args:
-                deliverable_id (int): deliverable id
-                user_id (int): user id
-            """                    
-   
-   

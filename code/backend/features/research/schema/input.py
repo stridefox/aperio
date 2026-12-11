@@ -12,7 +12,6 @@ Provides the input models needed for research
 from pydantic import BaseModel, field_validator, Field, PositiveInt, TypeAdapter, ValidationInfo
 from typing import Annotated, Any
 from datetime import datetime
-from fastapi import HTTPException
 
 RESEARCHPROJ_COLTYPES = {
     'started_on': TypeAdapter(datetime | None),
@@ -85,7 +84,7 @@ class  UpdateResearchProject (BaseModel):
         try: 
             return expected_type.validate_python(value)
         except Exception as e:
-            raise HTTPException(status_code=422, detail=str(e))      
+            raise ValueError(str(e))      
 
 class  DeleteResearchProject (BaseModel):
     """

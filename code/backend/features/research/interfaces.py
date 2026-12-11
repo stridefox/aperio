@@ -20,7 +20,7 @@ class ResearchInterface(Protocol):
         """
         ...
 
-    def create_research_project(self, db: Connection, started_on: datetime, request_id: str, expected_end_time: datetime, actual_end_time: datetime, is_tentative: bool, started_by: int, project_title: str, description: str,) -> ResponseModel[ResearchActResponse]:
+    def create_research_project(self, db: Connection, request_id: str, started_on: datetime | None, expected_end_time: datetime, actual_end_time: datetime | None, is_tentative: bool | None, started_by: int, project_title: str | None, description: str | None) -> ResponseModel[ResearchActResponse]:
         """
         Creates a new research project in the database.
 
@@ -35,7 +35,7 @@ class ResearchInterface(Protocol):
             description (string): desc or notes
         """
 
-    def update_research_project(self, db: Connection, project_id: int, column_name: str, request_id: str, new_value: Any) -> ResponseModel[ResearchActResponse]:
+    def update_research_project(self, db: Connection, request_id: str, project_id: int, column_name: str, new_value: Any) -> ResponseModel[ResearchActResponse]:
         """
         Updates an existing research project in the database.
 

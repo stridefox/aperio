@@ -31,7 +31,7 @@ class DeliverableResponse(BaseModel):
     deliverable_id: int
     research_id: int
     original_due: datetime
-    started_on: datetime
+    started_on: datetime | None
     completion_date: datetime | None
     completion_status: str
     title: str 

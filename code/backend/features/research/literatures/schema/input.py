@@ -87,7 +87,9 @@ class UpdateAuthorDetails(BaseModel):
 
     @field_validator("profession")
     @classmethod
-    def valid_profession(cls, v: str) -> str:
-        if v is None or v.strip().lower() not in {'professor', 'researcher', 'scientist', 'engineer', 'student', 'author', 'editor', 'medical practitioner', 'analyst', 'mental health professional', 'professor of practice', 'technical writer', 'archeologist', 'archivist', 'curator'}:
+    def valid_profession(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        if v.strip().lower() not in {'professor', 'researcher', 'scientist', 'engineer', 'student', 'author', 'editor', 'medical practitioner', 'analyst', 'mental health professional', 'professor of practice', 'technical writer', 'archeologist', 'archivist', 'curator'}:
             raise ValueError(f"Unknown profession '{v}'")
         return v  
