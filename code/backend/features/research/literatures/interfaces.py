@@ -4,7 +4,7 @@
 
 
 from pymysql.connections import Connection
-from typing import Protocol, runtime_checkable, List
+from typing import Protocol, runtime_checkable, List, Optional
 from features.auth.schema.input import UserInformation
 from core.response_model import ResponseModel
 from features.research.literatures.schema.input import InputLiteratureDetails, AuthorDetails
@@ -87,7 +87,7 @@ class LiteratureInterface(Protocol):
             doi (str): doi (digital object identifier) is given to most written media. Serving as p-key.
         """
 
-    def list_all_literature(self, db: Connection, request_id: str, research_project_id: int) -> ResponseModel[List[WorkResponse]]:
+    def list_all_project_literature(self, db: Connection, request_id: str, research_project_id: int, skip: int = 0, limit: int = 15) -> ResponseModel[List[WorkResponse]]:
         """
         Lists all literature entries associated with a given research project.
 
@@ -98,7 +98,7 @@ class LiteratureInterface(Protocol):
         
         """
     
-    def list_deliverable_literature(self, db: Connection, request_id: str, deliverable_id: int) ->ResponseModel[List[WorkResponse]]:
+    def list_deliverable_literature(self, db: Connection, request_id: str, deliverable_id: int, skip: int = 0, limit: int = 15) ->ResponseModel[List[WorkResponse]]:
         """
         Lists all literature entries associated with a given deliverable.
         
@@ -109,7 +109,7 @@ class LiteratureInterface(Protocol):
         
         """
 
-    def search_all_literature_by_author(self, db: Connection, request_id: str, author_id: int) -> ResponseModel[List[WorkResponse]]:
+    def search_all_literature_by_author(self, db: Connection, request_id: str, author_id: int, skip: int = 0, limit: int = 15) -> ResponseModel[List[WorkResponse]]:
         """
         Searches for literature entries (database-wide) based on author.
         
@@ -130,15 +130,15 @@ class LiteratureInterface(Protocol):
             author_id (int): relevant author.
         """
 
-    def find_author(self, db: Connection, request_id: str, fn: str, ln: str) -> ResponseModel[List[AuthorResponse]]:
+    def find_author(self, db: Connection, request_id: str, fn: Optional[str], ln: Optional[str], skip: int = 0, limit: int = 15) -> ResponseModel[List[AuthorResponse]]:
         """
         Find author by name.
 
         Args:
             db (Connection): The database connection object.
             request_id (int): The ID of the request made. 
-            fn (str): relevant author.
-            ln (str): relevant author.
+            fn (Optional[str]): relevant author first name, middle name or initial, and or suffix.
+            ln (Optional[str]): relevant author last name(s).
         """                                   
 
     def new_attribution(self, db: Connection, request_id: str, doi: str, author: int) -> ResponseModel:

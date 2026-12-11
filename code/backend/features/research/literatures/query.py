@@ -118,8 +118,16 @@ class LiteratureQuery:
     SELECT * FROM Authors WHERE author_id = %s
     """
 
-    AUTHORBYNAME = """
-    SELECT * FROM Authors WHERE first_name = %s AND last_name=%s
+    AUTHOR_BY_FULLNAME = """
+    SELECT * FROM Authors WHERE first_name LIKE %s AND last_name LIKE %s
+    """
+
+    AUTHOR_BY_FIRSTNAME = """
+    SELECT * FROM Authors WHERE first_name LIKE %s 
+    """
+
+    AUTHOR_BY_LASTNAME = """
+    SELECT * FROM Authors WHERE last_name LIKE %s
     """
     
     ADDATTRIBUTION = """

@@ -6,7 +6,7 @@ features/research/literatures/services.py
 # Importing the necessary modules
 from fastapi import status
 from pymysql.connections import Connection
-from typing import List
+from typing import List, Optional
 # Importing from local modules
 from core.response_model import ResponseModel, APIResponse
 from core.logging import Logger
@@ -57,10 +57,10 @@ class LiteratureServices(LiteratureInterface):
         new_id = self.queryagent.execute_query(
                             db_connection = db,
                             query = self.literature_query.GETLATESTID
-        )
+        ).fetchone()
         
         # handle attributions
-        for author  in authors:
+        for author in authors:
             self.queryagent.execute_query(
                     db_connection = db,
                     query = "CALL handle_attribution(%s, %s, %s, %s);",
@@ -281,7 +281,7 @@ class LiteratureServices(LiteratureInterface):
 
 
 
-    def list_all_literature(self, db: Connection, request_id: str, research_project_id: int) -> ResponseModel[List[WorkResponse]]:
+    def list_all_project_literature(self, db: Connection, request_id: str, research_project_id: int, skip: int = 0, limit: int = 15) -> ResponseModel[List[WorkResponse]]:
         """
         Lists all literature entries work info associated with a given research project.
 
@@ -294,7 +294,7 @@ class LiteratureServices(LiteratureInterface):
         query = self.queryagent.execute_query(
                     db_connection = db,
                     query = self.literature_query.GETWORKINFOBYPROJ,
-                    params = (research_project_id,),
+                    params = (research_project_id, limit, skip),
                     return_single = False         
                     ) 
         
@@ -310,7 +310,7 @@ class LiteratureServices(LiteratureInterface):
         ).to_json_response()           
         
     
-    def list_deliverable_literature(self, db: Connection, request_id: str, deliverable_id: int) ->ResponseModel[List[LiteratureResponse]]:
+    def list_deliverable_literature(self, db: Connection, request_id: str, deliverable_id: int, skip: int = 0, limit: int = 15) ->ResponseModel[List[LiteratureResponse]]:
         """
         Lists all literature entries associated with a given deliverable.
         
@@ -323,7 +323,7 @@ class LiteratureServices(LiteratureInterface):
         query = self.queryagent.execute_query(
                     db_connection = db,
                     query = self.literature_query.GETWORKINFOBYDELIVERABLE,
-                    params = (deliverable_id,),
+                    params = (deliverable_id, limit, skip),
                     return_single = False         
                     ) 
         
@@ -338,7 +338,7 @@ class LiteratureServices(LiteratureInterface):
             )      
         ).to_json_response()   
     
-    def search_all_literature_by_author(self, db: Connection, request_id: str, fn: str, ln: str) -> ResponseModel[List[LiteratureResponse]]:
+    def search_all_literature_by_author(self, db: Connection, request_id: str, fn: str, ln: str, skip: int = 0, limit: int = 15) -> ResponseModel[List[LiteratureResponse]]:
         """
         Searches for literature entries (database-wide) based on author.
         
@@ -352,7 +352,7 @@ class LiteratureServices(LiteratureInterface):
         query = self.queryagent.execute_query(
                     db_connection = db,
                     query = self.literature_query.GETWORKINFOBYAUTHOR,
-                    params = (ln, fn,),
+                    params = (ln, fn, limit, skip),
                     return_single = False         
                     ) 
         
@@ -370,21 +370,33 @@ class LiteratureServices(LiteratureInterface):
 
 
 
-    def find_author(self, db: Connection, request_id: str, fn: str, ln: str) -> ResponseModel[List[AuthorResponse]]:
+    def find_author(self, db: Connection, request_id: str, fn: Optional[str], ln: Optional[str], skip: int = 0, limit: int = 15) -> ResponseModel[List[AuthorResponse]]:
         """
         Find author by name.
 
         Args:
             db (Connection): The database connection object.
             request_id (int): The ID of the request made. 
-            fn (str): relevant author.
-            ln (str): relevant author.
+            fn (Optional[str]): relevant author first name, middle name or initial, and or suffix.
+            ln (Optional[str]): relevant author last name(s).
         """  
         self.res_service_logger.info("Finding author entries by name [{}]".format(request_id))
+        if fn :
+            if ln:
+                  fluidquery = self.literature_query.AUTHOR_BY_FULLNAME
+            else:
+                 fluidquery = self.literature_query.AUTHOR_BY_FIRSTNAME
+        else:
+            if ln:
+                fluidquery = self.literature_query.AUTHOR_BY_LASTNAME
+            else:
+                raise ValueError("At least one name entry must be non-null.")
+             
+        
         query = self.queryagent.execute_query(
                     db_connection = db,
-                    query = self.literature_query.AUTHORBYNAME,
-                    params = (fn, ln,),
+                    query = fluidquery,
+                    params = (fn, ln, limit, skip),
                     return_single = False         
                     ) 
         

@@ -5,7 +5,7 @@
 
 # Importing the necessary modules 
 from fastapi import APIRouter, status
-from typing import List
+from typing import List, Optional
 
 # Importing from local modules 
 from core.logging import Logger
@@ -37,7 +37,7 @@ req_id = RequestIDGenerator().request_id
     response_model = ResponseModel[LiteratureResponse]
 )
 def create_literature(db: db_conn,
-                          request_id: str,
+                          request_id: req_id,
                           inputinfo: InputLiteratureDetails,
                           authors: List[AuthorDetails]
                           ):
@@ -46,7 +46,7 @@ def create_literature(db: db_conn,
 
         Args:
             db (Connection): The database connection object.
-            request_id (str): DOI of the literature entry. Serves as primary key.
+            request_id (req_id): The ID of the request made. 
             inputinfo (InputLiteratureDetails): The literature input details.
             authors (List[AuthorDetails]): Authors input details.
         """
@@ -61,7 +61,7 @@ def create_literature(db: db_conn,
     response_model = ResponseModel[LiteratureResponse]
 )
 def update_literature(db: db_conn,
-            request_id: str,
+            request_id: req_id,
             doi: str,
             inputinfo: InputLiteratureDetails
             ):
@@ -70,7 +70,7 @@ def update_literature(db: db_conn,
 
         Args:
             db (Connection): The database connection object.
-            request_id (int): The ID of the request made. 
+            request_id (req_id): The ID of the request made. 
             doi (str): ID of the literature entry to be updated.
             inputinfo (InputLiteratureDetails): The literature data to be added.
         """
@@ -84,7 +84,7 @@ def update_literature(db: db_conn,
     response_model = ResponseModel[LiteratureResponse]
 )
 def update_authors(db: db_conn,
-                        request_id: str,
+                        request_id: req_id,
                         author_id: int,
                         inputinfo: AuthorDetails
                         ):
@@ -93,7 +93,7 @@ def update_authors(db: db_conn,
 
     Args:
         db (Connection): The database connection object.
-        request_id (int): The ID of the request made. 
+        request_id (req_id): The ID of the request made. 
         author_id (int): ID of the author entry to be updated.
         inputinfo (AuthorDetails): The author data to be updated.
     """
@@ -107,13 +107,13 @@ def update_authors(db: db_conn,
     status_code = status.HTTP_200_OK,
     response_model = ResponseModel
 )
-def delete_literature(db: db_conn, request_id: str, doi: str):
+def delete_literature(db: db_conn, request_id: req_id, doi: str):
         """
         Validates input and deletes a specific literature entry from the database.
         
         Args:
             db (Connection): The database connection object.
-            request_id (int): The ID of the request made. 
+            request_id (req_id): The ID of the request made. 
             doi (str): doi (digital object identifier) is given to most written media. Serving as p-key.
         """
         # Calling the service layer to delete the user
@@ -124,13 +124,13 @@ def delete_literature(db: db_conn, request_id: str, doi: str):
     status_code = status.HTTP_200_OK,
     response_model = ResponseModel
 )
-def delete_author(db: db_conn, request_id: str, author_id: int):
+def delete_author(db: db_conn, request_id: req_id, author_id: int):
     """
     Deletes a specific author entry from the database.
     
     Args:
         db (Connection): The database connection object.
-        request_id (int): The ID of the request made. 
+        request_id (req_id): The ID of the request made. 
         author_id (int): relevant author.
     """
     return literatures_service.delete_author(db, request_id, author_id)
@@ -140,13 +140,13 @@ def delete_author(db: db_conn, request_id: str, author_id: int):
     status_code = status.HTTP_200_OK,
     response_model = ResponseModel[WorkResponse]
 )
-def get_work(self, db: db_conn, request_id: str, doi: str):
+def get_work(self, db: db_conn, request_id: req_id, doi: str):
         """
         Retrieves a specific literature entry from the database.
         
         Args:
             db (Connection): The database connection object.
-            request_id (int): The ID of the request made. 
+            request_id (req_id): The ID of the request made. 
             doi (str): doi (digital object identifier) is given to most written media. Serving as p-key.
         """
     
@@ -160,51 +160,51 @@ def get_work(self, db: db_conn, request_id: str, doi: str):
     status_code = status.HTTP_200_OK,
     response_model = ResponseModel[List[LiteratureResponse]]
 )
-def list_all_literature(db: db_conn, request_id: str, research_project_id: int):
+def list_all_project_literature(db: db_conn, request_id: req_id, research_project_id: int, skip: int = 0, limit: int = 15):
     """
     Lists all literature entries associated with a given research project.
 
     Args:
         db (Connection): The database connection object.
-        request_id (int): The ID of the request made. 
+        request_id (req_id): The ID of the request made. 
         research_project_id (int): relevant project.
     
     """
-    return literatures_service.list_all_literature(db, request_id, research_project_id)
+    return literatures_service.list_all_literature(db, request_id, research_project_id, skip, limit)
 
 @literatures_router.get(
     path = "/literature/view/{deliverable_id}",
     status_code = status.HTTP_200_OK,
     response_model = ResponseModel[List[LiteratureResponse]]
 )
-def list_deliverable_literature(db: db_conn, request_id: str, deliverable_id: int):
+def list_deliverable_literature(db: db_conn, request_id: req_id, deliverable_id: int, skip: int = 0, limit: int = 15):
         """
         Lists all literature entries associated with a given deliverable.
         
         Args:
             db (Connection): The database connection object.
-            request_id (int): The ID of the request made. 
+            request_id (req_id): The ID of the request made. 
             deliverable_id (int): relevant deliverable.
         
         """
-        return literatures_service.list_deliverable_literature(db, request_id, deliverable_id)
+        return literatures_service.list_deliverable_literature(db, request_id, deliverable_id, skip, limit)
     
 @literatures_router.get(
     path = "/literature/view/{author_id}",
     status_code = status.HTTP_200_OK,
     response_model = ResponseModel[List[LiteratureResponse]]
 ) 
-def search_all_literature_by_author(db: db_conn, request_id: str, author_id: int):
+def search_all_literature_by_author(db: db_conn, request_id: req_id, author_id: int, skip: int = 0, limit: int = 15):
     """
     Searches for literature entries (database-wide) based on author.
     
     Args:
         db (Connection): The database connection object.
-        request_id (int): The ID of the request made. 
+        request_id (req_id): The ID of the request made. 
         author_id (int): relevant author.
             
     """
-    return literatures_service.search_all_literature_by_author(db, request_id, author_id)
+    return literatures_service.search_all_literature_by_author(db, request_id, author_id, skip, limit)
 
 
 @literatures_router.get(
@@ -212,30 +212,30 @@ def search_all_literature_by_author(db: db_conn, request_id: str, author_id: int
     status_code = status.HTTP_200_OK,
     response_model = ResponseModel[List[AuthorResponse]]
 )
-def find_author(db: db_conn, request_id: str, fn: str, ln: str):
+def find_author(db: db_conn, request_id: req_id, fn: Optional[str], ln: Optional[str], skip: int = 0, limit: int = 15):
     """
     Find author by name.
 
     Args:
         db (Connection): The database connection object.
-        request_id (int): The ID of the request made. 
-        fn (str): relevant author.
-        ln (str): relevant author.
+        request_id (req_id): The ID of the request made. 
+        fn (Optional[str]): relevant author first name, middle name or initial, and or suffix.
+        ln (Optional[str]): relevant author last name(s).
     """   
-    return literatures_service.find_author(db, request_id, fn, ln)
+    return literatures_service.find_author(db, request_id, fn, ln, skip, limit)
 
 @literatures_router.post(
     path = "/attribution/add",
     status_code = status.HTTP_201_CREATED, 
     response_model = ResponseModel
 )
-def new_attribution(db: db_conn, request_id: str, doi: str, author: int):
+def new_attribution(db: db_conn, request_id: req_id, doi: str, author: int):
     """
     Add new attribution
     
     Args:
         db (Connection): The database connection object.
-        request_id (int): The ID of the request made. 
+        request_id (req_id): The ID of the request made. 
         doi (str): relevant literature.
         author (int): relevant author.
     """ 
@@ -246,13 +246,13 @@ def new_attribution(db: db_conn, request_id: str, doi: str, author: int):
     status_code = status.HTTP_200_OK,
     response_model = ResponseModel
 )
-def remove_attribution(db: db_conn, request_id: str, doi: str, author: int):
+def remove_attribution(db: db_conn, request_id: req_id, doi: str, author: int):
     """
     Remove an attribution
     
     Args:
         db (Connection): The database connection object.
-        request_id (int): The ID of the request made. 
+        request_id (req_id): The ID of the request made. 
         doi (str): relevant literature.
         author (int): relevant author.
     """  
