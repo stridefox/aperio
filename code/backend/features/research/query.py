@@ -50,8 +50,7 @@ class ResearchQuery:
     """
 
     SHOWASSIGNEDUSERS = """
-    SELECT Users.user_id, CONCAT(Users.last_name, ", ", Users.first_name) AS full_name, Users.email, Users.user_type, 
-            Research.research_id, Research.project_title
+    SELECT Users.*
     FROM Users 
         JOIN UserToResearch ON Users.user_id = UserToResearch.user_id
         JOIN Research ON UserToResearch.research_id = Research.research_id

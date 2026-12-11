@@ -30,12 +30,12 @@ class DeliverableQuery:
 
     #like the column input, allows use for single and list
     READDELIVERABLEBYID = """
-    SELECT
+    SELECT *
     FROM Deliverables
-    WHERE `{search_key}` = %s;
+    WHERE `{column_name}` = %s;
     """
     USEREXIST = """
-    SELECT * FROM User
+    SELECT * FROM Users
     WHERE user_id = %s;
     """
     CREATETASKASSIGNMENT = """
@@ -48,19 +48,24 @@ class DeliverableQuery:
     """
 
     SHOWASSIGNEDUSERS = """
-    SELECT * 
+    SELECT Users.*
     FROM Users 
-        JOIN TaskAssignment ON User.user_id = TaskAssignment.user_id
+        JOIN TaskAssignment ON Users.user_id = TaskAssignment.user_id
         JOIN Deliverables ON TaskAssignment.deliverable_id = Deliverables.deliverable_id
-    WHERE Deliverable.deliverable_id = %s 
+    WHERE Deliverables.deliverable_id = %s 
     """
     SHOWMATCHEDDELIVERABLES = """
-    SELECT * 
-    FROM Deliverables ON TaskAssignment.deliverable_id = Deliverables.deliverable_id
-    WHERE Deliverable.research_id = %s 
+    SELECT *
+    FROM Deliverables 
+    WHERE Deliverables.research_id = %s 
     """
     
     GETLATEST = """
         SELECT * FROM Deliverables WHERE deliverable_id = LAST_INSERT_ID();
         
     """
+
+    ASSMTEXIST =  """
+        SELECT * FROM TaskAssignment
+        WHERE user_id = %s AND deliverable_id = %s;
+        """

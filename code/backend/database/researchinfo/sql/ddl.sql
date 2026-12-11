@@ -122,8 +122,6 @@ CREATE TABLE IF NOT EXISTS UserToResearch (
     research_id INT NOT NULL,
     created_by INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_by INT,
-    updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -132,11 +130,7 @@ CREATE TABLE IF NOT EXISTS UserToResearch (
         ON DELETE CASCADE ON UPDATE CASCADE,
     FOREIGN KEY (created_by)
         REFERENCES Users(user_id)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
-    FOREIGN KEY (updated_by)
-        REFERENCES Users(user_id)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
-    PRIMARY KEY (user_id, research_id)
+        ON DELETE RESTRICT ON UPDATE CASCADE
 ) COMMENT = "Feature: Research | Provides information on the users involved in a research project";
 
 CREATE TABLE Deliverables (

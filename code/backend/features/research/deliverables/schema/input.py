@@ -9,6 +9,7 @@ from datetime import datetime
 from fastapi import HTTPException
 
 DELIVERABLEDETAILS_COLTYPES = {
+        'research_id': TypeAdapter(PositiveInt),
         'original_due': TypeAdapter(datetime),
         'started_on': TypeAdapter(datetime | None),
         'completion_date': TypeAdapter(datetime | None),

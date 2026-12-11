@@ -23,6 +23,13 @@ BEGIN
     SET NEW.updated_by = COALESCE(@aperio_user_id, NEW.updated_by);
 END$$
 
+CREATE TRIGGER map_maker
+BEFORE INSERT ON UserToResearch
+FOR EACH ROW
+BEGIN
+    SET NEW.created_by = @aperio_user_id;
+END$$
+
 
 DELIMITER ;
  

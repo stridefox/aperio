@@ -25,7 +25,18 @@ class DeliverableService(DeliverableInterface):
         return "Managing the deliverables associated with research projects."
         ...
 
-    def create_deliverable(self, db: Connection, research_id: int, request_id: str, deliverable_data: dict) -> ResponseModel[DeliverableResponse]:
+    def _confirm_existence_and_retrieve(self, deliverable_id: int, request_id: str, db: Connection):
+        interim_query = self.res_query.READDELIVERABLEBYID.format(column_name = 'deliverable_id')
+        query = self.queryagent.execute_query(
+            db_connection  = db,
+            query = interim_query,
+            params = (deliverable_id,)
+            )
+        if query:
+            return query
+        else:
+            raise NotFound
+    def create_deliverable(self, db: Connection, request_id: str, deliverable_data: dict) -> ResponseModel[DeliverableResponse]:
         """
         Validates input and creates a new deliverable entry in the database.
 
@@ -39,28 +50,27 @@ class DeliverableService(DeliverableInterface):
             raise InvalidInput("Column of that name not found")
         original_due = deliverable_data.get('original_due')
         if original_due is None:
-             raise APIException
+             raise InvalidInput
         started_on = deliverable_data.get('started_on')
         completion_date = deliverable_data.get('completion_date')
         title = deliverable_data.get('title')
-        if original_due is None:
-             raise APIException
+        if title is None:
+             raise InvalidInput
         deliverable_desc = deliverable_data.get('deliverable_desc')
         completion_status = deliverable_data.get('completion_status')
         if completion_status is None:
-             raise APIException
+             raise InvalidInput
         notes = deliverable_data.get('notes')
         if notes is None:
             notes = ""
         research_id = deliverable_data.get('research_id')
-        if completion_status is None:
-                     raise APIException    
+        if research_id is None:
+                     raise InvalidInput    
         query = self.queryagent.execute_query(
             db_connection  = db,
             query = self.res_query.CREATEDELIVERABLE,
             params = (research_id,
             original_due,
-            research_id,
             started_on,
             completion_date,
             title,
@@ -102,7 +112,8 @@ class DeliverableService(DeliverableInterface):
 
         if column_name not in DELIVERABLEDETAILS_COLTYPES:
             raise InvalidInput("Column of that name not found")
-    
+
+        self._confirm_existence_and_retrieve(deliverable_id=deliverable_id, request_id=request_id, db=db)
         interim_query = self.res_query.UPDATEDELIVERABLE.format(column_name = column_name)
         query = self.queryagent.execute_query(
             db_connection  = db,
@@ -111,10 +122,8 @@ class DeliverableService(DeliverableInterface):
             )
 
         # Get new version
-        query = self.queryagent.execute_query(
-            db_connection  = db,
-            query = self.res_query.GETLATEST
-            )
+        query = self._confirm_existence_and_retrieve(deliverable_id=deliverable_id, request_id=request_id, db=db)
+                
         if query:
             self.res_service_logger.info("PUT /research/update [{}] - Deliverable updated successfully for Deliverable: {}".format(request_id, deliverable_id))
             return ResponseModel(
@@ -138,7 +147,8 @@ class DeliverableService(DeliverableInterface):
             deliverable_id (int): deliverable id    
         """
         self.res_service_logger.info("Calling for delete of deliverable [{}]".format(deliverable_id))
-        
+        self._confirm_existence_and_retrieve(deliverable_id=deliverable_id, request_id=request_id, db=db)
+                
         try:
             self.queryagent.execute_query(
                 db_connection =db,
@@ -171,12 +181,8 @@ class DeliverableService(DeliverableInterface):
         """
         self.res_service_logger.info("Calling for read of deliverable [{}]".format(deliverable_id))
                 
-        interim_query = self.res_query.READDELIVERABLEBYID.format(column_name = 'deliverable_id')
-        query = self.queryagent.execute_query(
-                    db_connection  = db,
-                    query = self.res_query.interim_query,
-                    params = (deliverable_id,)
-                    )
+        query =  self._confirm_existence_and_retrieve(deliverable_id=deliverable_id, request_id=request_id, db=db)
+                
     
         if query:
             self.res_service_logger.info("GET /research/retrieve [{}] - Deliverable retrieved successfully for Deliverable: {}".format(request_id, deliverable_id))
@@ -192,17 +198,7 @@ class DeliverableService(DeliverableInterface):
         else:
              raise NotFound        
 
-    def _user_assigned (self, db: Connection, deliverable_id: int, user_id: int, request_id: str):
-        query = self.queryagent.execute_query(
-                        db_connection = db,
-                        query = self.res_query.SHOWASSIGNEDUSERS,
-                        params=(deliverable_id,)
-                        )
-        
-        if user_id in query:
-            return query
-        else:
-            raise NotFound
+
     
     def assign_task(self, db: Connection, deliverable_id: int, user_id: int, request_id: str) -> ResponseModel:
         """
@@ -215,7 +211,7 @@ class DeliverableService(DeliverableInterface):
         """
         self.res_service_logger.info("Calling for assignment of User [{}] to Deliverable [{}]".format(user_id, deliverable_id))
         # conf. proj. exists
-        self._confirm_existence_and_retrieve(self, deliverable_id=deliverable_id,request_id=request_id, db=db)
+        self._confirm_existence_and_retrieve(deliverable_id=deliverable_id,request_id=request_id, db=db)
         #conf. user exists
         query = self.queryagent.execute_query(
                         db_connection = db,
@@ -227,15 +223,15 @@ class DeliverableService(DeliverableInterface):
         # conf. assignment not alr. made    
         query = self.queryagent.execute_query(
                         db_connection = db,
-                        query = self.res_query.USEREXIST,
-                        params=(user_id,)
+                        query = self.res_query.ASSMTEXIST,
+                        params=(user_id, deliverable_id,)
                         ) 
         if query:
             raise APIException("Assignment already exists.")
         else:    
             query = self.queryagent.execute_query(
                         db_connection = db,
-                        query = self.res_query.CREATEUSERASSIGNMENT,
+                        query = self.res_query.CREATETASKASSIGNMENT,
                         params=(deliverable_id, user_id,)
                         ) 
             self.res_service_logger.info("ASSIGN /research [{}] - Deliverable assigned successfully for Deliverable: {}, User: {}".format(request_id, deliverable_id, user_id))
@@ -258,12 +254,12 @@ class DeliverableService(DeliverableInterface):
         """
         self.res_service_logger.info("Calling for removal of User [{}] to Deliverable [{}]".format(user_id, deliverable_id))
         # conf. proj. exists
-        self._confirm_existence_and_retrieve(self, deliverable_id=deliverable_id,request_id=request_id, db=db)
+        self._confirm_existence_and_retrieve(deliverable_id=deliverable_id,request_id=request_id, db=db)
         #conf. user exists in TaskAssignment 
         query = self.queryagent.execute_query(
             db_connection = db,
-            query = self.res_query.USEREXIST,
-            params=(user_id,)
+            query = self.res_query.ASSMTEXIST,
+            params=(user_id, deliverable_id)
             ) 
         if query:
             query = self.queryagent.execute_query(
@@ -297,15 +293,16 @@ class DeliverableService(DeliverableInterface):
             query = self.queryagent.execute_query(
                             db_connection = db,
                             query = self.res_query.SHOWMATCHEDDELIVERABLES,
-                            params=(research_id, )
+                            params=(research_id, ),
+                            return_single=False
                             ) 
             return ResponseModel(
                             server_status_code = status.HTTP_200_OK,
                             request_id = request_id,
                             api_data = APIResponse(
                                 api_status_code = 20000,
-                                api_status_message = "Assignment removed successfully", 
-                                data = DeliverableResponseList(**query)
+                                api_status_message = "List fetched successfully", 
+                                data = DeliverableResponseList(output=query)
                             )
             ).to_json_response()
 
@@ -317,13 +314,14 @@ class DeliverableService(DeliverableInterface):
                 db (Connection): The database connection object.
                 deliverable_id (int): deliverable id
             """
-            self.res_service_logger.info("Calling for read of Users associated with Project [{}]".format(deliverable_id))
+            self.res_service_logger.info("Calling for read of Users associated with Deliverable [{}]".format(deliverable_id))
             # conf. proj. exists
-            self._confirm_existence_and_retrieve(self, deliverable_id=deliverable_id,request_id=request_id, db=db)
+            self._confirm_existence_and_retrieve(deliverable_id=deliverable_id,request_id=request_id, db=db)
             query = self.queryagent.execute_query(
                             db_connection = db,
                             query = self.res_query.SHOWASSIGNEDUSERS,
-                            params=(deliverable_id)
+                            params=(deliverable_id,),
+                            return_single=False
                             )
             
             
@@ -332,40 +330,9 @@ class DeliverableService(DeliverableInterface):
                             request_id = request_id,
                             api_data = APIResponse(
                                 api_status_code = 20000,
-                                api_status_message = "Assignment removed successfully", 
-                                data = DUserList(**query)
+                                api_status_message = "Users fetched successfully", 
+                                data = DUserList(output=query)
                             )
             ).to_json_response()
 
-    def deassign_task(self, db: Connection, deliverable_id: int, user_id: int, request_id: str) -> ResponseModel:
-            """
-            Remove the assignment of a deliverable from a user.
-            
-            Args:
-                deliverable_id (int): deliverable id
-                user_id (int): user id
-            """                    
-            self.res_service_logger.info("Calling for read of Users associated with Deliverable [{}]".format(deliverable_id))
-            # conf. proj. exists
-            self._confirm_existence_and_retrieve(self, deliverable_id=deliverable_id,request_id=request_id, db=db)
-            query = self.queryagent.execute_query(
-                            db_connection = db,
-                            query = self.res_query.SHOWASSIGNEDUSERS,
-                            params=(deliverable_id, )
-                            ) 
-            if not (user_id in query):
-                 raise InvalidInput
-            query = self.queryagent.execute_query(
-                            db_connection = db,
-                            query = self.res_query.DELETETASKASSIGNMENT,
-                            params=(deliverable_id, user_id, )
-                            ) 
-            return ResponseModel(
-                            server_status_code = status.HTTP_200_OK,
-                            request_id = request_id,
-                            api_data = APIResponse(
-                                api_status_code = 20000,
-                                api_status_message = "Assignment removed successfully", 
-                            )
-            ).to_json_response()   
    
