@@ -48,7 +48,7 @@ class ResearchQuery:
     """
 
     CREATEUSERASSIGNMENT = """
-    INSERT INTO UserToResearch (research_id, user_id, created_by) VALUES (%s, %s, @aperio_user_id);
+    INSERT INTO UserToResearch (research_id, user_id) VALUES (%s, %s);
     """
 
     DELETEUSERASSIGNMENT = """
