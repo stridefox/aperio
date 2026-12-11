@@ -97,7 +97,7 @@ class ResearchService(ResearchInterface):
         if column_name not in RESEARCHPROJ_COLTYPES:
             raise InvalidInput("Column of that name not found")
         
-        _confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
+        self._confirm_existence_and_retrieve(project_id=project_id,request_id=request_id, db=db)
         interim_query = self.res_query.UPDATEPROJ.format(column_name = column_name)
         query = self.queryagent.execute_query(
             db_connection  = db,
@@ -136,7 +136,7 @@ class ResearchService(ResearchInterface):
         """
         self.res_service_logger.info("Calling for read of project [{}]".format(project_id))
                 
-        query = _confirm_existence_and_retrieve(self, )
+        query = self._confirm_existence_and_retrieve(project_id=project_id, request_id=request_id, db=db)
     
         if query:
             self.res_service_logger.info("GET /research/retrieve [{}] - Project retrieved successfully for Project: {}".format(request_id, project_id))
@@ -161,7 +161,7 @@ class ResearchService(ResearchInterface):
             project_id (int): The unique identifier of the research project to delete.
         """
         self.res_service_logger.info("Calling for delete of project [{}]".format(project_id))
-        _confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
+        self._confirm_existence_and_retrieve(project_id=project_id,request_id=request_id, db=db)
         self.queryagent.execute_query(
             db_connection =db,
             query = self.res_query.DELPROJ,
@@ -179,18 +179,6 @@ class ResearchService(ResearchInterface):
                     ).to_json_response()
                 
     
-    def _user_assigned (self, db: Connection, project_id: int, user_id: int, request_id: str):
-        query = self.queryagent.execute_query(
-                        db_connection = db,
-                        query = self.res_query.GETPROJ,
-                        params=(project_id,)
-                        )
-        
-        if query:
-            return query
-        else:
-            raise NotFound
-    
     def assign_user(self, db: Connection, project_id: int, user_id: int, request_id: str) -> ResponseModel:
         """
         Assign a project to a user.
@@ -202,7 +190,7 @@ class ResearchService(ResearchInterface):
         """
         self.res_service_logger.info("Calling for assignment of User [{}] to Project [{}]".format(user_id, project_id))
         # conf. proj. exists
-        _confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
+        self._confirm_existence_and_retrieve(project_id=project_id,request_id=request_id, db=db)
         #conf. user exists
         query = self.queryagent.execute_query(
                         db_connection = db,
@@ -213,11 +201,13 @@ class ResearchService(ResearchInterface):
             raise NotFound
         # conf. assignment not alr. made    
         query = self.queryagent.execute_query(
-                        db_connection = db,
-                        query = self.res_query.SHOWASSIGNEDUSERS,
-                        params=(project_id,)
-                        ) 
-        if (user_id in query):
+                                db_connection = db,
+                                query = self.res_query.ASSMTEXIST,
+                                params=(user_id, project_id,),
+                                return_single = False
+                                )
+                
+        if (query):
             raise APIException("Assignment already exists.")
         else:    
             query = self.queryagent.execute_query(
@@ -248,16 +238,15 @@ class ResearchService(ResearchInterface):
         """
         self.res_service_logger.info("Calling for removal of User [{}] to Project [{}]".format(user_id, project_id))
         # conf. proj. exists
-        _confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
+        self._confirm_existence_and_retrieve(project_id=project_id,request_id=request_id, db=db)
         #conf. user exists in TaskAssignment 
         # conf. assignment not alr. made    
         query = self.queryagent.execute_query(
                                 db_connection = db,
-                                query = self.res_query.SHOWASSIGNEDUSERS,
-                                params=(project_id,)
-                                ) 
-        if not (user_id in query):
-                    raise APIException("Assignment does not exists.")
+                                query = self.res_query.ASSMTEXIST,
+                                params=(user_id, project_id,),
+                                return_single = False
+                                )
         if query:
             query = self.queryagent.execute_query(
                 db_connection = db,
@@ -287,11 +276,12 @@ class ResearchService(ResearchInterface):
         """
         self.res_service_logger.info("Calling for read of Users associated with Project [{}]".format(project_id))
         # conf. proj. exists
-        _confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
+        self._confirm_existence_and_retrieve(project_id=project_id,request_id=request_id, db=db)
         query = self.queryagent.execute_query(
                         db_connection = db,
                         query = self.res_query.SHOWASSIGNEDUSERS,
-                        params=(project_id)
+                        params=(project_id,),
+                        return_single = False
                         ) 
         return ResponseModel(
                         server_status_code = status.HTTP_200_OK,
@@ -299,7 +289,7 @@ class ResearchService(ResearchInterface):
                         api_data = APIResponse(
                             api_status_code = 20000,
                             api_status_message = "People retrieved", 
-                            data = ProjectPPL(**query)
+                            data = ProjectPPL(output=query)
                         )
         ).to_json_response()                 
 
