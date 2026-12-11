@@ -50,7 +50,13 @@ class DeliverableQuery:
     GET_DELIVERABLES_BY_RESEARCH = """
     SELECT * FROM Deliverables
         WHERE research_id = %s
-    ORDER BY original_due
+    ORDER BY original_due, deliverable_id
+    LIMIT %s OFFSET %s
+    """
+
+    COUNT_DELIVERABLES_BY_RESEARCH = """
+    SELECT COUNT(*) AS total FROM Deliverables
+        WHERE research_id = %s
     """
 
     GET_USER_BY_ID = """
@@ -86,4 +92,11 @@ class DeliverableQuery:
     FROM Users
         JOIN TaskAssignment ON Users.user_id = TaskAssignment.user_id
     WHERE TaskAssignment.deliverable_id = %s
+    ORDER BY Users.user_id
+    LIMIT %s OFFSET %s
+    """
+
+    COUNT_ASSIGNED_USERS = """
+    SELECT COUNT(*) AS total FROM TaskAssignment
+        WHERE deliverable_id = %s
     """

@@ -71,11 +71,10 @@ INSERT INTO Permissions (permission_id, permission_name, permission_description,
     (8,  'create_role',          'Create a new role and assign its permissions. (POST /roles/add)', TRUE, 1),
     (9,  'view_all_roles',       'View every role and the permissions it grants. (GET /roles/view/all, GET /roles/view/{role_id})', TRUE, 1),
     (10, 'delete_role',          'Delete a role. (DELETE /roles/delete/{role_id})', TRUE, 1),
-    (11, 'view_audit_logs',      'Read the query log, data change log and PII policies. (GET /audit/...)', TRUE, 1),
-    (12, 'manage_pii_policies',  'Create, update and delete PII policies. (POST/PUT/DELETE /audit/pii-policies)', TRUE, 1),
-    (13, 'view_research',        'View research projects, their members and deliverables. (GET /research/..., GET /research.deliverables/...)', TRUE, 1),
-    (14, 'manage_research',      'Create, update and delete research projects and their members. (POST/PUT/DELETE /research/...)', TRUE, 1),
-    (15, 'manage_deliverables',  'Create, update and delete deliverables and their assignees. (POST/PUT/DELETE /research.deliverables/...)', TRUE, 1);
+    (11, 'view_audit_logs',      'Read the query log and data change log, and manage PII policies. (/audit/...)', TRUE, 1),
+    (12, 'view_research',        'View research projects, their members and deliverables. (GET /research/..., GET /research.deliverables/...)', TRUE, 1),
+    (13, 'manage_research',      'Create, update and delete research projects and their members. (POST/PUT/DELETE /research/...)', TRUE, 1),
+    (14, 'manage_deliverables',  'Create, update and delete deliverables and their assignees. (POST/PUT/DELETE /research.deliverables/...)', TRUE, 1);
 
 -- Grants the Admin role every endpoint permission above except view_audit_logs, which is the Auditor's.
 INSERT INTO RolesToPermissions (role_id, permission_id, created_by) VALUES
@@ -91,8 +90,7 @@ INSERT INTO RolesToPermissions (role_id, permission_id, created_by) VALUES
     (1, 10, 1),
     (1, 12, 1),
     (1, 13, 1),
-    (1, 14, 1),
-    (1, 15, 1);
+    (1, 14, 1);
 
 -- Grants the Auditor role view_audit_logs.
 INSERT INTO RolesToPermissions (role_id, permission_id, created_by) VALUES

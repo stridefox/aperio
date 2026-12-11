@@ -1,170 +1,41 @@
-# features/research/experiments/schema/input.py
-# Request (input) schemas / Pydantic models for the 'research/experiments' feature.
+"""
+/features/research/experiments/schema/input.py
 
-
+Implements the input schema for the experiments feature
+"""
 
 # Importing the necessary modules 
-from pydantic import BaseModel, field_validator, Field, PositiveInt, TypeAdapter, ValidationInfo
-from typing import Annotated, Any
-from decimal import Decimal
+from pydantic import BaseModel
+from typing import Optional
 
-EXPERIMENTDETAILS_COLTYPES = {
-    'experiment_title' : TypeAdapter(Annotated[str, Field(min_length=1, max_length=45)]),
-    'experiment_desc' : TypeAdapter(str),
-    'experiment_method' : TypeAdapter(str)
-}
-
-EXPERIMENTRESULTS_COLTYPES = {
-    'experiment_id' :TypeAdapter(PositiveInt),
-    'result_value' : TypeAdapter(Annotated[Decimal, Field(max_digits=10, decimal_places=2)]),
-    'metric' : TypeAdapter(Annotated[str, Field(min_length=1, max_length=10)]),
-    'result_desc' : TypeAdapter(str)
-}
-
-class BaseExperimentDetails(BaseModel):
+class ExperimentInput(BaseModel):
     """
-    ExperimentData fields.
+    Provides the input schema to add experiment info. 
 
-    Args: 
-        research_id (PositiveInt): relevant research project id.
-        deliverable_id (PositiveInt): relevant deliverable project id.
-        experiment_title (str): experiment title.
-        experiment_desc (str): a description of the experiment.
-        experiment_method (str): an overview-level description of the experiment method/design.
+    Attributes: 
+        research_id (int): Provides the ID of the research project.
+        deliverable_id (int): Provides the ID of the associated deliverable.
+        experiment_title (str): Provides the title of the experiment.
+        experiment_desc (Optional[str]): Provides the description of the experiment. 
+        experiment_method (Optional[str]): Provides the method for the experiment. 
     """
-    research_id: PositiveInt
-    deliverable_id: PositiveInt
-    experiment_title: Annotated[str, Field(min_length=1,max_length=45)]
-    experiment_desc: str
-    experiment_method: str
+    research_id: int 
+    deliverable_id: int 
+    experiment_title: str 
+    experiment_desc: Optional[str] = None
+    experiment_method: Optional[str] = None 
 
-class CreateExperimentDetails(BaseExperimentDetails):
+class ExperimentResultsInput(BaseModel):
     """
-    Create a new experiment for a research project.
+    Provides the input schema for the experiment results. 
+
+    Attributes: 
+        research_id (int): Provides the ID of the research project.
+        result_value (float): the outcome of the experiment.
+        metric (str): The metric unit of the experiment value. 
+        result_desc (Optional[str]): Provides the description of the result.
     """
-    pass
-
-class UpdateExperimentDetails(BaseModel):
-    """
-    Update experiment details.
-
-    Args:
-        column_name (str): the name of the field to be updated
-        new_value (Any): the new value of the field
-        experiment_id (int): the exact experimentdetails entry to be updated
-
-    """
-    column_name: str
-    new_value: Any
-    experiment_id: PositiveInt
-
-    @field_validator("column_name")
-    @classmethod
-    def valid_column(cls, v: str) -> str:
-        if v not in EXPERIMENTDETAILS_COLTYPES:
-            raise ValueError(f"Unknown column '{v}'")
-        return v  
-
-    @field_validator("new_value")
-    @classmethod
-    def valid_value(cls, value, v: ValidationInfo):
-        column_name = v.data.get("column_name")
-        if column_name not in EXPERIMENTDETAILS_COLTYPES:
-            raise ValueError(f"Unknown column '{column_name}'")
-
-        expected_type = EXPERIMENTDETAILS_COLTYPES[column_name]
-
-        try: 
-            return expected_type.validate_python(value)
-        except Exception as e:
-            raise ValueError(str(e))  
-
-    
-class DeleteExperimentDetails(BaseModel):
-    """
-    Delete experimentdetails entry.
-
-    Args:
-        experiment_id (int): the relevant entry
-
-    """
-    experiment_id: PositiveInt
-
-
-class BaseExperimentData(BaseModel):
-    """
-    Base ExperimentResults.
-
-    Args:
-        experiment_id (int): the relevant entry of experimentdetails
-        research_id (int): the relevant project 
-        result_value (Decimal): a numeric value  
-        metric (str): a 10-char max metric
-        result_desc (str): notes
-    """
-    experiment_id: PositiveInt
-    research_id: PositiveInt
-    result_value: Annotated[Decimal, Field(max_digits=10, decimal_places=2)]
-    metric: Annotated[str, Field(min_length=1, max_length=10)]
-    result_desc: str
-
-
-class CreateExperimentData(BaseExperimentData):
-    """
-    Create call.
-    """    
-    pass
-
-class UpdateExperimentData(BaseModel):
-    """
-    Modifying data based on the provided where clause and column name.
-
-    Args: 
-        experiment_id (int): relevant experiment to delete data from
-        where_clause (str): Stores the where clause for the update operation.
-        column_name (str): Stores the name of the single column to be updated. 
-        new_value (Any): Stores the new value to be set for the specified column.
-    """
-    where_clause: str
-    column_name: str
-    new_value: Any
-    experiment_id: PositiveInt
-
-    @field_validator("column_name")
-    @classmethod
-    def valid_column(cls, v: str) -> str:
-        if v not in EXPERIMENTRESULTS_COLTYPES:
-            raise ValueError(f"Unknown column '{v}'")
-        return v 
-         
-    @field_validator("new_value")
-    @classmethod
-    def valid_value(cls, value, v: ValidationInfo):
-        column_name = v.data.get("column_name")
-        if column_name not in EXPERIMENTRESULTS_COLTYPES:
-            raise ValueError(f"Unknown column '{column_name}'")
-
-        expected_type = EXPERIMENTRESULTS_COLTYPES[column_name]
-
-        try: 
-            return expected_type.validate_python(value)
-        except Exception as e:
-            raise ValueError(str(e))  
-
-    
-
-
-
-class DeleteExperimentData(BaseModel):
-    """
-    Removing data based on the provided where clause.
-
-    Args: 
-        where_clause (str): Stores the where clause for the delete operation.
-        experiment_id (int): relevant experiment to delete data from
-    """
-    where_clause: str
-    experiment_id: PositiveInt
-
-
-  
+    research_id: int
+    result_value: float 
+    metric: str
+    result_desc: Optional[str] = None

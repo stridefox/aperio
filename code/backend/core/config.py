@@ -71,8 +71,7 @@ class PermissionSettings(BaseSettings):
         PERM_CREATE_ROLE (int): POST /roles/add
         PERM_VIEW_ALL_ROLES (int): GET /roles/view/all
         PERM_DELETE_ROLE (int): DELETE /roles/delete/{role_id}
-        PERM_VIEW_AUDIT_LOGS (int): GET /audit/...
-        PERM_MANAGE_PII_POLICIES (int): POST/PUT/DELETE /audit/pii-policies
+        PERM_VIEW_AUDIT_LOGS (int): /audit/... (audit logs and PII policies)
         PERM_VIEW_RESEARCH (int): GET /research/... (projects, members, deliverables)
         PERM_MANAGE_RESEARCH (int): POST/PUT/DELETE /research/... (projects and members)
         PERM_MANAGE_DELIVERABLES (int): POST/PUT/DELETE /research.deliverables/...
@@ -101,7 +100,6 @@ class PermissionSettings(BaseSettings):
 
     # Feature: Audit
     PERM_VIEW_AUDIT_LOGS: int = Field(gt = 0)
-    PERM_MANAGE_PII_POLICIES: int = Field(gt = 0)
 
     # Feature: Research
     PERM_VIEW_RESEARCH: int = Field(gt = 0)

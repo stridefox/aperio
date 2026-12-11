@@ -5,8 +5,8 @@ Implements the router associated with the deliverables feature.
 """
 
 # Importing the necessary modules 
-from fastapi import APIRouter, Request, status
-from typing import List
+from fastapi import APIRouter, Query, Request, status
+from typing import Annotated, List
 
 # Importing from local modules 
 from core.logging import Logger
@@ -67,10 +67,12 @@ def get_deliverable(
 def list_deliverables(
     research_id: int,
     db: db_conn,
-    request_id: req_id
+    request_id: req_id,
+    limit: Annotated[int, Query(ge = 1, le = 100)] = 10,
+    offset: Annotated[int, Query(ge = 0)] = 0
 ):
     # Calling the service layer function to list a project's deliverables
-    return deliverables_service.list_deliverables(db, research_id, request_id)
+    return deliverables_service.list_deliverables(db, research_id, request_id, limit, offset)
 
 @deliverables_router.put(
     path = "/update/{deliverable_id}",
@@ -135,7 +137,9 @@ def deassign_task(
 def list_assignees(
     deliverable_id: int,
     db: db_conn,
-    request_id: req_id
+    request_id: req_id,
+    limit: Annotated[int, Query(ge = 1, le = 100)] = 10,
+    offset: Annotated[int, Query(ge = 0)] = 0
 ):
     # Calling the service layer function to list a deliverable's assignees
-    return deliverables_service.list_assignees(db, deliverable_id, request_id)
+    return deliverables_service.list_assignees(db, deliverable_id, request_id, limit, offset)

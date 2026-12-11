@@ -22,13 +22,23 @@ export const projects = {
     client.delete(`/research/members/remove/${encodeId(researchId)}/${encodeId(userId)}`).then(unwrap),
 }
 
+// Deliverable lists are paged by limit/offset; api_url is set while more pages remain
+async function fetchAllPages(path) {
+  const items = []
+  for (let offset = 0; ; offset += 100) {
+    const response = await client.get(path, { params: { limit: 100, offset } })
+    items.push(...unwrap(response))
+    if (!response.data.api_url) return items
+  }
+}
+
 // Deliverables live under /research.deliverables; an update replaces every field
 export const deliverables = {
-  listFor: (researchId) => client.get(`/research.deliverables/view/research/${encodeId(researchId)}`).then(unwrap),
+  listFor: (researchId) => fetchAllPages(`/research.deliverables/view/research/${encodeId(researchId)}`),
   create: (body) => client.post('/research.deliverables/add', body).then(unwrap),
   update: (deliverableId, body) => client.put(`/research.deliverables/update/${encodeId(deliverableId)}`, body).then(unwrap),
   remove: (deliverableId) => client.delete(`/research.deliverables/delete/${encodeId(deliverableId)}`).then(unwrap),
-  listAssignees: (deliverableId) => client.get(`/research.deliverables/view/${encodeId(deliverableId)}/assignees`).then(unwrap),
+  listAssignees: (deliverableId) => fetchAllPages(`/research.deliverables/view/${encodeId(deliverableId)}/assignees`),
   assign: (deliverableId, userId) =>
     client.post('/research.deliverables/assign', { deliverable_id: deliverableId, user_id: userId }).then(unwrap),
   unassign: (deliverableId, userId) =>

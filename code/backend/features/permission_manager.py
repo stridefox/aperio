@@ -15,11 +15,11 @@ permissions = PermissionSettings()
 # the router prefix, with path parameters left as {name}.
 PERMISSION_MAPPER: dict[str, dict[str, int]] = {
     "GET": {
-        "/audit/query-logs": permissions.PERM_VIEW_AUDIT_LOGS,
-        "/audit/query-logs/{query_id}": permissions.PERM_VIEW_AUDIT_LOGS,
-        "/audit/data-changes": permissions.PERM_VIEW_AUDIT_LOGS,
-        "/audit/pii-policies": permissions.PERM_VIEW_AUDIT_LOGS,
-        "/audit/pii-policies/{policy_id}": permissions.PERM_VIEW_AUDIT_LOGS,
+        "/audit/query-logs/view/all": permissions.PERM_VIEW_AUDIT_LOGS,
+        "/audit/query-logs/view/{query_id}": permissions.PERM_VIEW_AUDIT_LOGS,
+        "/audit/data-changes/view/all": permissions.PERM_VIEW_AUDIT_LOGS,
+        "/audit/pii-policies/view/all": permissions.PERM_VIEW_AUDIT_LOGS,
+        "/audit/pii-policies/view/{policy_id}": permissions.PERM_VIEW_AUDIT_LOGS,
         "/users/view/all": permissions.PERM_VIEW_ALL_USERS,
         "/users/view/{user_id}": permissions.PERM_VIEW_USER,
         "/permissions/view/all": permissions.PERM_VIEW_ALL_PERMISSIONS,
@@ -33,7 +33,7 @@ PERMISSION_MAPPER: dict[str, dict[str, int]] = {
         "/research.deliverables/view/{deliverable_id}/assignees": permissions.PERM_VIEW_RESEARCH,
     },
     "POST": {
-        "/audit/pii-policies": permissions.PERM_MANAGE_PII_POLICIES,
+        "/audit/pii-policies/add": permissions.PERM_VIEW_AUDIT_LOGS,
         "/users/add": permissions.PERM_CREATE_USER,
         "/roles/add": permissions.PERM_CREATE_ROLE,
         "/research/add": permissions.PERM_MANAGE_RESEARCH,
@@ -42,14 +42,14 @@ PERMISSION_MAPPER: dict[str, dict[str, int]] = {
         "/research.deliverables/assign": permissions.PERM_MANAGE_DELIVERABLES,
     },
     "PUT": {
-        "/audit/pii-policies/{policy_id}": permissions.PERM_MANAGE_PII_POLICIES,
+        "/audit/pii-policies/update/{policy_id}": permissions.PERM_VIEW_AUDIT_LOGS,
         "/users/update/password": permissions.PERM_UPDATE_USER_PASSWORD,
         "/users/suspend": permissions.PERM_SUSPEND_USER,
         "/research/update": permissions.PERM_MANAGE_RESEARCH,
         "/research.deliverables/update/{deliverable_id}": permissions.PERM_MANAGE_DELIVERABLES,
     },
     "DELETE": {
-        "/audit/pii-policies/{policy_id}": permissions.PERM_MANAGE_PII_POLICIES,
+        "/audit/pii-policies/delete/{policy_id}": permissions.PERM_VIEW_AUDIT_LOGS,
         "/users/remove": permissions.PERM_DELETE_USER,
         "/roles/delete/{role_id}": permissions.PERM_DELETE_ROLE,
         "/research/remove/{research_id}": permissions.PERM_MANAGE_RESEARCH,
