@@ -20,6 +20,7 @@ from features.users.router import user_router
 from features.permissions.router import permissions_router
 from features.roles.router import roles_router
 from features.research.deliverables.router import deliverables_router
+from database.query_executor import QueryExecutor
 
 # Creating instances of the managers and dependencies
 jwt_manager = JWTManager()
@@ -57,6 +58,7 @@ def validate_user_access(
         )
     
     request.state.user_info = user_info
+    QueryExecutor().execute_query(db, "SET @aperio_user_id = %s", (user_info.user_id,))
 
 # Creating a router for the features
 router = APIRouter(dependencies=[Depends(validate_user_access)])

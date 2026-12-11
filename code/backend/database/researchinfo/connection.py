@@ -11,6 +11,7 @@ from fastapi import Depends
 import pymysql
 from pymysql.connections import Connection
 from typing import Annotated
+from database.query_executor import QueryExecutor
 
 # Importing from local modules 
 from core.config import DatabaseConnectionSettings
@@ -70,6 +71,10 @@ class RelationalDatabaseConnection:
 
         finally:
             logger.info("Returning database connection to pool...")
-            connection_info.close()
+            try:
+                QueryExecutor().execute_query(connection_info, "SET @aperio_user_id = %s", (None,))
+                connection_info.close()
+            except Exception:    
+                connection_info.close()
 
     db_connection = Annotated[Connection, Depends(get_connection)]

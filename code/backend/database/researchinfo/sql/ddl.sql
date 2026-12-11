@@ -130,9 +130,6 @@ CREATE TABLE IF NOT EXISTS UserToResearch (
     FOREIGN KEY (created_by)
         REFERENCES Users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
-    FOREIGN KEY (updated_by)
-        REFERENCES Users(user_id)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
     PRIMARY KEY (user_id, research_id)
 ) COMMENT = "Feature: Research | Provides information on the users involved in a research project";
 
