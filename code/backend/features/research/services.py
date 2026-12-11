@@ -10,7 +10,7 @@ from database.query_executor import QueryExecutor
 from features.research.query import ResearchQuery
 from features.research.exceptions import NotFound, InvalidInput
 from features.research.schema.input import BaseResearchProject, CreateResearchProject, UpdateResearchProject, RESEARCHPROJ_COLTYPES, DeleteResearchProject
-from features.research.schema.response import ResearchActResponse
+from features.research.schema.response import ResearchActResponse, ProjectPPL
 from typing import Any
 from datetime import datetime
 
@@ -31,7 +31,7 @@ class ResearchService(ResearchInterface):
                 )
 
                 if query:
-                    return True
+                    return query
                 else:
                     raise NotFound
     def create_research_project(self, db: Connection, request_id: str, started_on: datetime | None, expected_end_time: datetime, actual_end_time: datetime | None, is_tentative: bool | None, started_by: int, project_title: str, description: str | None,) -> ResponseModel[ResearchActResponse]:
@@ -48,7 +48,7 @@ class ResearchService(ResearchInterface):
             project_title (string): Title of the research project.
             description (string): desc or notes
         """
-        self.res_service_logger.info("Calling for creation of project [{}]".format(request_id, project_title))
+        self.res_service_logger.info("Calling for creation of project [{}]".format(project_title))
 
         query = self.queryagent.execute_query(
             db_connection  = db,
@@ -68,7 +68,7 @@ class ResearchService(ResearchInterface):
             query = self.res_query.GETLATEST
             )
         if query:
-            self.res_service_logger.info("Create /research/add [{}] - Project created successfully for Project: {}".format(request_id , project_title))
+            self.res_service_logger.info("Create /research/add [{}] - Project created successfully for Project: {}".format(request_id, project_title))
             return ResponseModel(
                         server_status_code = status.HTTP_200_OK,
                         request_id = request_id,
@@ -91,7 +91,7 @@ class ResearchService(ResearchInterface):
             column_name (str): Column to change
             new_value (Any): New value     
         """
-        self.res_service_logger.info("Calling for update of project [{}]".format(request_id, project_id))
+        self.res_service_logger.info("Calling for update of project [{}]".format(project_id))
 
         if column_name not in RESEARCHPROJ_COLTYPES:
             raise InvalidInput("Column of that name not found")
@@ -111,7 +111,7 @@ class ResearchService(ResearchInterface):
             params = (project_id,)
             )
         if query:
-            self.res_service_logger.info("PUT /research/update [{}] - Project updated successfully for Project: {}".format(request_id , project_id))
+            self.res_service_logger.info("PUT /research/update [{}] - Project updated successfully for Project: {}".format(request_id, project_id))
             return ResponseModel(
                         server_status_code = status.HTTP_200_OK,
                         request_id = request_id,
@@ -133,7 +133,7 @@ class ResearchService(ResearchInterface):
             db (Connection): The database connection object.
             project_id (int): The unique identifier of the research project to retrieve.
         """
-        self.res_service_logger.info("Calling for read of project [{}]".format(request_id, project_id))
+        self.res_service_logger.info("Calling for read of project [{}]".format(project_id))
                 
         query = self._confirm_existence_and_retrieve
     
@@ -159,9 +159,9 @@ class ResearchService(ResearchInterface):
             db (Connection): The database connection object.
             project_id (int): The unique identifier of the research project to delete.
         """
-        self.res_service_logger.info("Calling for delete of project [{}]".format(request_id, project_id))
+        self.res_service_logger.info("Calling for delete of project [{}]".format(project_id))
         self._confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
-        query = self.queryagent.execute_query(
+        self.queryagent.execute_query(
             db_connection =db,
             query = self.res_query.DELPROJ,
             params = (project_id,)
@@ -177,7 +177,131 @@ class ResearchService(ResearchInterface):
                         )
                     ).to_json_response()
                 
+    
+    def _user_assigned (self, db: Connection, project_id: int, user_id: int, request_id: str):
+        query = self.queryagent.execute_query(
+                        db_connection = db,
+                        query = self.res_query.GETPROJ,
+                        params=(project_id,)
+                        )
+        
+        if query:
+            return query
+        else:
+            raise NotFound
+    
+    def assign_user(self, db: Connection, project_id: int, user_id: int, request_id: str) -> ResponseModel:
+        """
+        Assign a project to a user.
 
+        Args:
+            db (Connection): The database connection object.
+            project_id (int): research id
+            user_id (int): user id
+        """
+        self.res_service_logger.info("Calling for assignment of User [{}] to Project [{}]".format(user_id, project_id))
+        # conf. proj. exists
+        self._confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
+        #conf. user exists
+        query = self.queryagent.execute_query(
+                        db_connection = db,
+                        query = self.res_query.USEREXIST,
+                        params=(user_id,)
+                        )
+        if not query:
+            raise NotFound
+        # conf. assignment not alr. made    
+        query = self.queryagent.execute_query(
+                        db_connection = db,
+                        query = self.res_query.USEREXIST,
+                        params=(user_id,)
+                        ) 
+        if query:
+            raise APIException("Assignment already exists.")
+        else:    
+            query = self.queryagent.execute_query(
+                        db_connection = db,
+                        query = self.res_query.CREATEUSERASSIGNMENT,
+                        params=(project_id, user_id,)
+                        ) 
+            self.res_service_logger.info("ASSIGN /research [{}] - Project assigned successfully for Project: {}, User: {}".format(request_id, project_id, user_id))
+            return ResponseModel(
+                        server_status_code = status.HTTP_200_OK,
+                        request_id = request_id,
+                        api_data = APIResponse(
+                            api_status_code = 20000,
+                            api_status_message = "Project assigned successfully", 
+                        )
+                    ).to_json_response()
+
+
+
+    def deassign_user(self, db: Connection, project_id: int, user_id: int, request_id: str) -> ResponseModel:
+        """
+        Remove the assignment of a project from a user.
+        
+        Args:
+            db (Connection): The database connection object.
+            project_id (int): research id
+            user_id (int): user id
+        """
+        self.res_service_logger.info("Calling for removal of User [{}] to Project [{}]".format(user_id, project_id))
+        # conf. proj. exists
+        self._confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
+        #conf. user exists in TaskAssignment 
+        query = self.queryagent.execute_query(
+            db_connection = db,
+            query = self.res_query.USEREXIST,
+            params=(user_id,)
+            ) 
+        if query:
+            query = self.queryagent.execute_query(
+                db_connection = db,
+                query = self.res_query.DELETEUSERASSIGNMENT,
+                params=(project_id, user_id,)
+                ) 
+            self.res_service_logger.info("DEASSIGN /research [{}] - Project de-assigned successfully for Project: {}, User: {}".format(request_id, project_id, user_id))
+            return ResponseModel(
+                server_status_code = status.HTTP_200_OK,
+                request_id = request_id,
+                api_data = APIResponse(
+                    api_status_code = 20000,
+                    api_status_message = "Assignment removed successfully", 
+                )
+            ).to_json_response()    
+        else:      
+             raise NotFound("Assignment does not exist") 
+
+
+    def list_user(self, db: Connection, project_id: int, request_id: str) -> ResponseModel[ProjectPPL]:
+        """
+        List team of a project.
+
+        Args:
+            db (Connection): The database connection object.
+            project_id (int): research id
+        """
+        self.res_service_logger.info("Calling for read of Users associated with Project [{}]".format(project_id))
+        # conf. proj. exists
+        self._confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
+        query = self.queryagent.execute_query(
+                        db_connection = db,
+                        query = self.res_query.SHOWASSIGNEDUSERS,
+                        params=(project_id)
+                        ) 
+        return ResponseModel(
+                        server_status_code = status.HTTP_200_OK,
+                        request_id = request_id,
+                        api_data = APIResponse(
+                            api_status_code = 20000,
+                            api_status_message = "Assignment removed successfully", 
+                            data = ProjectPPL(**query)
+                        )
+        ).to_json_response()                 
+
+
+
+    
 
 
 

@@ -94,4 +94,26 @@ class  DeleteResearchProject (BaseModel):
         research_id (int): Stores the research id of the project.
     """  
     research_id: int
+
+class AssignUser(BaseModel):
+    """
+    Assign a task.
+
+    Args:
+        research_id (int): Stores the research id of the deliverable.
+        user_id (int): stores user id
+    """
+    research_id: PositiveInt
+    user_id: PositiveInt
+
+class DeassignUser(BaseModel):
+    """
+    Remove a task assignment.
+    
+    Args:
+        research_id (int): Stores the research id of the deliverable.
+        user_id (int): stores user id
+    """
+    research_id: PositiveInt
+    user_id: PositiveInt    
     

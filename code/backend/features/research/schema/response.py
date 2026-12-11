@@ -4,6 +4,7 @@
 
 from pydantic import BaseModel
 from datetime import datetime
+from features.users.schema.response import UserResponse
 
 class ResearchActResponse(BaseModel):
     """
@@ -28,5 +29,14 @@ class ResearchActResponse(BaseModel):
     description: str | None
     updated_by: int | None
     updated_at: datetime | None
+
+class ProjectPPL(BaseModel):
+    """
+    List users.
+
+    Args:
+     output (list[UserResponse]): list users with builtin response  
+    """
+    output: list[UserResponse]  
 
   

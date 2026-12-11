@@ -12,7 +12,7 @@ class ResearchQuery:
             started_by,
             project_title,
             description)
-    VALUES (%s, %s, %s, %s, %s, %s, %s)
+    VALUES (%s, %s, %s, %s, %s, %s, %s);
     """
 
     UPDATEPROJ = """
@@ -38,4 +38,26 @@ class ResearchQuery:
     GETLATEST = """
         SELECT * FROM Research WHERE research_id = LAST_INSERT_ID();
         
+    """
+
+    CREATEUSERASSIGNMENT = """
+    INSERT INTO UserToResearch (research_id, user_id) VALUES (%s, %s);
+    """
+
+    DELETEUSERASSIGNMENT = """
+    DELETE FROM UserToResearch
+    WHERE research_id = %s AND user_id = %s;
+    """
+
+    SHOWASSIGNEDUSERS = """
+    SELECT * 
+    FROM Users 
+        JOIN UserToResearch ON User.user_id = UserToResearch.user_id
+        JOIN Research ON UserToResearch.research_id = Research.research_id
+    WHERE Research.research_id = %s
+    """
+
+    USEREXIST = """
+    SELECT * FROM User
+    WHERE user_id = %s;
     """

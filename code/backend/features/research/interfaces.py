@@ -64,8 +64,34 @@ class ResearchInterface(Protocol):
             project_id (int): The unique identifier of the research project to delete.
         """
 
+    def assign_user(self, db: Connection, project_id: int, user_id: int, request_id: str) -> ResponseModel:
+        """
+        Assign a project to a user.
 
+        Args:
+            db (Connection): The database connection object.
+            project_id (int): research id
+            user_id (int): user id
+        """
 
+    def deassign_user(self, db: Connection, project_id: int, user_id: int, request_id: str) -> ResponseModel:
+        """
+        Remove the assignment of a project from a user.
+        
+        Args:
+            db (Connection): The database connection object.
+            project_id (int): research id
+            user_id (int): user id
+        """
 
+    def list_user(self, db: Connection, project_id: int, request_id: str) -> ResponseModel[ProjectPPL]:
+        """
+        List team of a project.
 
+        Args:
+            db (Connection): The database connection object.
+            project_id (int): research id
+        """
+
+    
 
