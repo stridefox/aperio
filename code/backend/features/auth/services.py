@@ -45,6 +45,7 @@ class AuthService(AuthInterface):
 
         # Getting the necessary data to generate the access token
         user_data = UserInformation(
+            user_id = query.get("user_id"),
             username = query.get("username"),
             user_type = query.get("user_type"),
             role_id = query.get("role_id")

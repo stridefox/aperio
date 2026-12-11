@@ -13,6 +13,7 @@ from core.exceptions import APIException
 from core.logging import Logger
 from core.response_model import ResponseModel, APIResponse
 from database.query_executor import QueryExecutor
+from features.auth.schema.input import UserInformation
 from features.roles.schema.input import RolesInput
 from features.roles.schema.response import RolesResponse
 from features.roles.query import RolesQuery
@@ -34,6 +35,7 @@ class RolesService:
         self,
         role_query: dict,
         permissions_list: list[int],
+        user_info: UserInformation,
         db: Connection,
         request_id: str,
     ):
@@ -46,7 +48,7 @@ class RolesService:
 
         # Preparing the queries and parameter tuples for the role-to-permission mappings
         queries = [self.roles_query.INSERT_ROLE_TO_PERM] * len(permissions_list)
-        params = [(role_id, permission) for permission in permissions_list]
+        params = [(role_id, permission, user_info.user_id) for permission in permissions_list]
 
         # Executing the role-to-permission mapping inserts
         self.queryagent.execute_multiple_queries(
@@ -89,6 +91,7 @@ class RolesService:
     def add_new_role(
         self, 
         role_info: RolesInput,
+        user_info: UserInformation,
         db: Connection,
         request_id: str
     ):
@@ -98,7 +101,7 @@ class RolesService:
         self.queryagent.execute_query(
             db_connection = db, 
             query = self.roles_query.INSERT_ROLE, 
-            params = (role_info.role_title, role_info.role_description, role_info.is_critical)
+            params = (role_info.role_title, role_info.role_description, role_info.is_critical, user_info.user_id)
         ) 
 
         # Getting the inserted role data 
@@ -113,6 +116,7 @@ class RolesService:
             return self._assign_role_permissions(
                 role_query = role_query,
                 permissions_list = role_info.permissions,
+                user_info = user_info,
                 db = db,
                 request_id = request_id
             )

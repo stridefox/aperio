@@ -13,10 +13,12 @@ from typing import List
 from core.logging import Logger
 from core.response_model import ResponseModel
 from database.query_executor import QueryExecutor
+from features.permissions.interfaces import PermissionsInterface
 from features.permissions.schema.response import PermissionsResponse
 from features.permissions.query import PermissionsQuery
+from features.permissions.exceptions import PermissionNotFound
 
-class PermissionsService:
+class PermissionsService(PermissionsInterface):
     """
     Service class for the permissions feature
     """

@@ -1,30 +1,20 @@
-# features/research/deliverables/schema/input.py
-# Request (input) schemas / Pydantic models for the 'deliverables' sub-feature.
+"""
+/features/research/deliverables/schema/input.py
 
+Implements the schema for the deliverables feature
+"""
 
 # Importing the necessary modules 
-from pydantic import BaseModel, TypeAdapter, Field, field_validator, PositiveInt, ValidationInfo
-from typing import Any, Annotated, Literal
+from pydantic import BaseModel, Field, field_validator, PositiveInt
+from typing import Any, Annotated, Literal, Optional
 from datetime import datetime
-from fastapi import HTTPException
 
-DELIVERABLEDETAILS_COLTYPES = {
-        'original_due': TypeAdapter(datetime),
-        'started_on': TypeAdapter(datetime | None),
-        'completion_date': TypeAdapter(datetime | None),
-        'title': TypeAdapter(Annotated[str, Field(min_length=1, max_length=64)]),
-        'deliverable_desc': TypeAdapter(str | None),
-        'completion_status': TypeAdapter(Literal[
-                    "Complete",
-                    "In-progress",
-                    "Not started", 
-                    "Abandoned"]),
-        'notes': TypeAdapter(str | None)
-}
+# Importing from local modules 
+from features.research.deliverables.exceptions import IncorrectCompletionStatus
 
-class BaseDeliverable(BaseModel):
+class DeliverableInput(BaseModel):
     """
-    Deliverable.
+    Input schema for the deliverable feature
 
     Args:
         research_id (int): Stores the research project id of the deliverable.
@@ -38,91 +28,28 @@ class BaseDeliverable(BaseModel):
     """
     research_id: PositiveInt
     original_due: datetime
-    started_on: datetime | None = None
-    completion_date: datetime | None = None
+    completion_date: Optional[datetime] = None
     title: Annotated[str, Field(min_length=1, max_length=64)]
-    deliverable_desc: str| None = None
-    completion_status: Literal[
-                    "Complete",
-                    "In-progress",
-                    "Not started", 
-                    "Abandoned"]
-    notes: str| None = None
+    deliverable_desc: Optional[str] = None
+    completion_status: str
+    notes: Optional[str] = None
 
+    @field_validator("completion_status")
+    def validate_completion_status(cls, v):
+        outcomes = ["Complete", "In-progress", "Not started", "Abandoned"]
+        
+        if v not in outcomes: 
+            raise IncorrectCompletionStatus()
 
+        return v
 
-class CreateDeliverableDetails(BaseDeliverable):
+class TaskAssignment(BaseModel):
     """
-    Create a new deliverable for a research project.
+    Schema represents a task assignment.
+
+    Attributes:
+        user_id (PositiveInt): Provides the ID of the user.
+        deliverable_id (PositiveInt): Provides the ID of the deliverable.
     """
-    pass
-
-
-
-class UpdateDeliverableDetails(BaseModel):
-    """
-    Update an existing deliverable.
-
-    Args:
-        deliverable_id (int): Stores the deliverable id of the deliverable.
-        column_name (str): the name of the field to be updated
-        new_value (Any): the new value of the field
-    """ 
-    deliverable_id: PositiveInt
-    column_name: str
-    new_value: Any
-
-    @field_validator("column_name")
-    @classmethod
-    def valid_column(cls, v: str) -> str:
-            if v not in DELIVERABLEDETAILS_COLTYPES:
-                raise ValueError(f"Unknown column '{v}'")
-            return v  
-    
-    @field_validator("new_value")
-    @classmethod
-    def valid_value(cls, value, v: ValidationInfo):
-            column_name = v.data.get("column_name")
-            if column_name not in DELIVERABLEDETAILS_COLTYPES:
-                raise ValueError(f"Unknown column '{column_name}'")
-    
-            expected_type = DELIVERABLEDETAILS_COLTYPES[column_name]
-    
-            try: 
-                return expected_type.validate_python(value)
-            except Exception as e:
-                raise HTTPException(status_code=422, detail=str(e))  
-    
-
-
-class DeleteDeliverableDetails(BaseModel):
-    """
-    Delete an existing deliverable.
-
-    Args:
-        deliverable_id (int): Stores the deliverable id of the deliverable.
-    """
-    deliverable_id: PositiveInt
-
-class AssignTask(BaseModel):
-    """
-    Assign a task.
-
-    Args:
-        deliverable_id (int): Stores the deliverable id of the deliverable.
-        user_id (int): stores user id
-    """
-    deliverable_id: PositiveInt
     user_id: PositiveInt
-
-class DeassignTask(BaseModel):
-    """
-    Remove a task assignment.
-    
-    Args:
-        deliverable_id (int): Stores the deliverable id of the deliverable.
-        user_id (int): stores user id
-    """
     deliverable_id: PositiveInt
-    user_id: PositiveInt
-   
