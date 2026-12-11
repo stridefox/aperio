@@ -16,6 +16,8 @@ from features.permission_manager import PERMISSION_MAPPER
 from features.users.router import user_router
 from features.permissions.router import permissions_router
 from features.roles.router import roles_router
+from features.research.router import research_router
+from features.research.deliverables.router import deliverables_router
 from core.exceptions import APIException
 from core.requesthelper import RequestIDGenerator 
 from core.security import JWTManager
@@ -66,5 +68,7 @@ router.include_router(audit_router)
 router.include_router(user_router)
 router.include_router(permissions_router)
 router.include_router(roles_router)
+router.include_router(research_router)
+router.include_router(deliverables_router)
 
 

@@ -12,7 +12,7 @@ export const dataChanges = {
 }
 
 export const piiPolicies = {
-  list: () => client.get('/audit/pii-policies').then(unwrap),
+  list: (params) => client.get('/audit/pii-policies', { params }).then(unwrap),
   get: (policyId) => client.get(`/audit/pii-policies/${encodeId(policyId)}`).then(unwrap),
   create: (body) => client.post('/audit/pii-policies', body).then(unwrap),
   update: (policyId, body) => client.put(`/audit/pii-policies/${encodeId(policyId)}`, body).then(unwrap),

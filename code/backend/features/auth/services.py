@@ -222,10 +222,6 @@ class AuthService(AuthInterface):
             )
         ).to_json_response()
 
-    def is_user_active(self, username: str, db: Connection) -> bool:
-        query = self.queryagent.execute_query(db, self.auth_query.CHECK_ACTIVE, (username,))
-        return bool(query and query.get("is_active"))
-
     def check_invalid_token(self, token: str, db: Connection):
         """
         Check if the token has been invalidated.

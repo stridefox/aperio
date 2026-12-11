@@ -10,7 +10,7 @@ from pymysql.connections import Connection
 from core.logging import Logger
 from core.response_model import ResponseModel, APIResponse
 from core.exceptions import APIException
-from database.query_executor import ROW_REFERENCED, QueryExecutor
+from database.query_executor import QueryExecutor
 from features.audit.exceptions import PIIPolicyNotFound, QueryLogNotFound
 from features.audit.interfaces import AuditInterface
 from features.audit.query import AuditQuery
@@ -48,30 +48,25 @@ class AuditService(AuditInterface):
 
         return PIIPolicyResponse.model_validate(policy)
 
-    def list_query_logs(self, filters: QueryLogFilters, db: Connection, request_id: str):
+    def _page(self, model, count_query: str, list_query: str, params: tuple, limit: int, offset: int, db: Connection):
+        total = self.queryagent.execute_query(db, count_query, params)
+        rows = self.queryagent.execute_query(db, list_query, params + (limit, offset), return_single = False)
+        return Page[model](
+            total = total.get("total", 0),
+            limit = limit,
+            offset = offset,
+            items = [model.model_validate(row) for row in rows]
+        )
+
+    def list_query_logs(self, filters: QueryLogFilters, limit: int, offset: int, db: Connection, request_id: str):
         self.audit_service_logger.info("Listing query logs [{}]".format(request_id))
 
-        filter_params = (
-            filters.created_by, filters.created_by,
-            filters.query_type, filters.query_type,
-            filters.start_date, filters.start_date,
-            filters.end_date, filters.end_date,
-            filters.pii_policy_id, filters.pii_policy_id,
-        )
-
-        total = self.queryagent.execute_query(db, self.audit_query.COUNT_QUERY_LOGS, filter_params)
-        rows = self.queryagent.execute_query(
-            db,
-            self.audit_query.LIST_QUERY_LOGS,
-            filter_params + (filters.limit, filters.offset),
-            return_single = False
-        )
-
-        page = Page[QueryLogEntry](
-            total = total.get("total", 0),
-            limit = filters.limit,
-            offset = filters.offset,
-            items = [QueryLogEntry.model_validate(row) for row in rows]
+        where, params = self.audit_query.where(self.audit_query.QUERY_LOG_CONDITIONS, filters.model_dump())
+        page = self._page(
+            QueryLogEntry,
+            self.audit_query.COUNT_QUERY_LOGS.format(where = where),
+            self.audit_query.LIST_QUERY_LOGS.format(where = where),
+            params, limit, offset, db
         )
         return self._success_response("Query logs retrieved", request_id, page)
 
@@ -97,44 +92,28 @@ class AuditService(AuditInterface):
         )
         return self._success_response("Query log retrieved", request_id, detail)
 
-    def list_data_changes(self, filters: DataChangeLogFilters, db: Connection, request_id: str):
+    def list_data_changes(self, filters: DataChangeLogFilters, limit: int, offset: int, db: Connection, request_id: str):
         self.audit_service_logger.info("Listing data changes [{}]".format(request_id))
 
-        filter_params = (
-            filters.query_id, filters.query_id,
-            filters.research_id, filters.research_id,
-            filters.experiment_id, filters.experiment_id,
-            filters.result_id, filters.result_id,
-            filters.pii_policy_id, filters.pii_policy_id,
-        )
-
-        total = self.queryagent.execute_query(db, self.audit_query.COUNT_DATA_CHANGES, filter_params)
-        rows = self.queryagent.execute_query(
-            db,
-            self.audit_query.LIST_DATA_CHANGES,
-            filter_params + (filters.limit, filters.offset),
-            return_single = False
-        )
-
-        page = Page[DataChangeEntry](
-            total = total.get("total", 0),
-            limit = filters.limit,
-            offset = filters.offset,
-            items = [DataChangeEntry.model_validate(row) for row in rows]
+        where, params = self.audit_query.where(self.audit_query.DATA_CHANGE_CONDITIONS, filters.model_dump())
+        page = self._page(
+            DataChangeEntry,
+            self.audit_query.COUNT_DATA_CHANGES.format(where = where),
+            self.audit_query.LIST_DATA_CHANGES.format(where = where),
+            params, limit, offset, db
         )
         return self._success_response("Data changes retrieved", request_id, page)
 
-    def list_pii_policies(self, db: Connection, request_id: str):
+    def list_pii_policies(self, limit: int, offset: int, db: Connection, request_id: str):
         self.audit_service_logger.info("Listing PII policies [{}]".format(request_id))
 
-        rows = self.queryagent.execute_query(
-            db,
+        page = self._page(
+            PIIPolicyResponse,
+            self.audit_query.COUNT_PII_POLICIES,
             self.audit_query.LIST_PII_POLICIES,
-            return_single = False
+            (), limit, offset, db
         )
-
-        policies = [PIIPolicyResponse.model_validate(row) for row in rows]
-        return self._success_response("PII policies retrieved", request_id, policies)
+        return self._success_response("PII policies retrieved", request_id, page)
 
     def get_pii_policy(self, policy_id: int, db: Connection, request_id: str):
         self.audit_service_logger.info("Getting PII policy {} [{}]".format(policy_id, request_id))
@@ -182,7 +161,8 @@ class AuditService(AuditInterface):
         try:
             self.queryagent.execute_query(db, self.audit_query.DELETE_PII_POLICY, (policy_id,))
         except APIException as error:
-            if error.api_status_code == ROW_REFERENCED:
+            # A foreign key is the only way this delete can fail
+            if error.api_status_code == 40000:
                 error.api_status_message = "This policy has redacted logged entries, so it can't be deleted. Edit it instead."
             error.request_id = request_id
             raise

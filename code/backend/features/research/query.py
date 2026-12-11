@@ -12,7 +12,7 @@ class ResearchQuery:
             started_by,
             project_title,
             description)
-    VALUES (COALESCE(%s, CURRENT_TIMESTAMP), %s, %s, COALESCE(%s, FALSE), %s, %s, %s);
+    VALUES (COALESCE(%s, CURRENT_TIMESTAMP), %s, %s, COALESCE(%s, FALSE), COALESCE(%s, @aperio_user_id), %s, %s);
     """
 
     UPDATEPROJ = """
@@ -28,6 +28,13 @@ class ResearchQuery:
     WHERE research_id = %s;
     """
 
+    GETALLPROJ = """
+    SELECT research_id, started_on, expected_end_time, actual_end_time, is_tentative, description,
+           started_by, project_title, updated_by, updated_at
+    FROM Research
+    ORDER BY research_id;
+    """
+
     DELPROJ = """
     DELETE FROM Research
     WHERE research_id = %s;
@@ -41,7 +48,7 @@ class ResearchQuery:
     """
 
     CREATEUSERASSIGNMENT = """
-    INSERT INTO UserToResearch (research_id, user_id) VALUES (%s, %s);
+    INSERT INTO UserToResearch (research_id, user_id, created_by) VALUES (%s, %s, @aperio_user_id);
     """
 
     DELETEUSERASSIGNMENT = """

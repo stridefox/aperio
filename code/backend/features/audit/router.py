@@ -32,6 +32,9 @@ assert isinstance(audit_service, AuditInterface)
 db_conn = RelationalDatabaseConnection().db_connection
 req_id = RequestIDGenerator().request_id
 
+Limit = Annotated[int, Query(ge = 1, le = 500)]
+Offset = Annotated[int, Query(ge = 0)]
+
 @audit_router.get(
     path = "/query-logs",
     status_code = status.HTTP_200_OK,
@@ -41,9 +44,11 @@ def list_query_logs(
     filters: Annotated[QueryLogFilters, Query()],
     db: db_conn,
     request_id: req_id,
+    limit: Limit = 50,
+    offset: Offset = 0,
 ):
     audit_logger.info("GET /audit/query-logs [{}] - Query log list requested".format(request_id))
-    return audit_service.list_query_logs(filters, db, request_id)
+    return audit_service.list_query_logs(filters, limit, offset, db, request_id)
 
 @audit_router.get(
     path = "/query-logs/{query_id}",
@@ -67,21 +72,25 @@ def list_data_changes(
     filters: Annotated[DataChangeLogFilters, Query()],
     db: db_conn,
     request_id: req_id,
+    limit: Limit = 50,
+    offset: Offset = 0,
 ):
     audit_logger.info("GET /audit/data-changes [{}] - Data change list requested".format(request_id))
-    return audit_service.list_data_changes(filters, db, request_id)
+    return audit_service.list_data_changes(filters, limit, offset, db, request_id)
 
 @audit_router.get(
     path = "/pii-policies",
     status_code = status.HTTP_200_OK,
-    response_model = ResponseModel[list[PIIPolicyResponse]]
+    response_model = ResponseModel[Page[PIIPolicyResponse]]
 )
 def list_pii_policies(
     db: db_conn,
     request_id: req_id,
+    limit: Limit = 50,
+    offset: Offset = 0,
 ):
     audit_logger.info("GET /audit/pii-policies [{}] - PII policy list requested".format(request_id))
-    return audit_service.list_pii_policies(db, request_id)
+    return audit_service.list_pii_policies(limit, offset, db, request_id)
 
 @audit_router.get(
     path = "/pii-policies/{policy_id}",

@@ -12,7 +12,7 @@ from pymysql.connections import Connection
 from core.exceptions import APIException
 from core.logging import Logger
 from core.response_model import ResponseModel, APIResponse
-from database.query_executor import ROW_REFERENCED, QueryExecutor
+from database.query_executor import QueryExecutor
 from features.roles.schema.input import RolesInput
 from features.roles.schema.response import RolesResponse, RoleWithPermissionsResponse
 from features.roles.query import RolesQuery
@@ -182,7 +182,8 @@ class RolesService:
                 params = (role_id,)
             )
         except APIException as e:
-            if e.api_status_code == ROW_REFERENCED:
+            # A foreign key is the only way this delete can fail
+            if e.api_status_code == 40000:
                 e.api_status_message = "Users still have this role. Move them to another role first."
             e.request_id = request_id
             raise

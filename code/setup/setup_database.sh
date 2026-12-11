@@ -61,6 +61,15 @@ run_mysql() {
     mysql --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" "$@"
 }
 
+# The backend reads each endpoint's permission ID from .env (PERM_<PERMISSION_NAME>), so copy them from the database.
+sync_permission_ids() {
+    local name id
+    while IFS=$'\t' read -r name id; do
+        set_env "PERM_$(printf '%s' "$name" | tr '[:lower:]' '[:upper:]')" "$id"
+    done < <(run_mysql -N -e "SELECT permission_name, permission_id FROM $DB_NAME.Permissions ORDER BY permission_id")
+    echo "[OK] Wrote the permission IDs to code/backend/.env."
+}
+
 if ! run_mysql -e "SELECT 1" >/dev/null 2>&1; then
     echo "[ERROR] Couldn't connect to MySQL at $DB_HOST:$DB_PORT as '$DB_USER'."
     echo "        Check that the MySQL server is running and that the DB_* values in code/backend/.env are right."
@@ -73,6 +82,7 @@ table_count="$(run_mysql -N -e "SELECT COUNT(*) FROM information_schema.TABLES W
 if [ "$table_count" -gt 0 ] && [ "$RESET" -eq 0 ]; then
     user_count="$(run_mysql -N -e "SELECT COUNT(*) FROM $DB_NAME.Users" 2>/dev/null || echo 0)"
     if [ "$user_count" -gt 0 ]; then
+        sync_permission_ids
         echo "[OK] Database '$DB_NAME' is already set up. To rebuild it from scratch, run: bash setup_database.sh --reset"
         exit 0
     fi
@@ -240,6 +250,7 @@ echo "[INFO] Loading database/researchinfo/sql/basicdata.sql"
 } | run_mysql >/dev/null
 
 load "$SQL_DIR/mockdata.sql"
+sync_permission_ids
 
 trap - ERR
 echo "=========================================="

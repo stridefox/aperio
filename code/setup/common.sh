@@ -20,6 +20,17 @@ read_env() {
     printf '%s' "$line"
 }
 
+# Sets KEY=value in code/backend/.env, replacing the line if KEY is already there.
+set_env() {
+    local tmp
+    tmp="$(mktemp)"
+    awk -v key="$1" -v value="$2" '
+        $0 ~ "^[[:space:]]*" key "[[:space:]]*=" { if (!done) print key "=" value; done = 1; next }
+        { print }
+        END { if (!done) print key "=" value }
+    ' "$ENV_FILE" > "$tmp" && mv "$tmp" "$ENV_FILE"
+}
+
 # Creates code/backend/.env from .env.example with a random JWT secret.
 # Returns 1 when it had to create the file, because DB_PASSWORD still needs filling in.
 ensure_env_file() {

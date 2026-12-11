@@ -48,7 +48,7 @@ class ResearchService(ResearchInterface):
             )
         ).to_json_response()
 
-    def create_research_project(self, db: Connection, request_id: str, started_on: datetime | None, expected_end_time: datetime, actual_end_time: datetime | None, is_tentative: bool | None, started_by: int, project_title: str | None, description: str | None) -> ResponseModel[ResearchActResponse]:
+    def create_research_project(self, db: Connection, request_id: str, started_on: datetime | None, expected_end_time: datetime, actual_end_time: datetime | None, is_tentative: bool | None, started_by: int | None, project_title: str, description: str | None) -> ResponseModel[ResearchActResponse]:
         self.res_service_logger.info("Calling for creation of project [{}]".format(project_title))
 
         self.queryagent.execute_query(
@@ -73,6 +73,14 @@ class ResearchService(ResearchInterface):
                 data = ResearchActResponse(**project)
             )
         ).to_json_response()
+
+    def list_research_projects(self, db: Connection, request_id: str) -> ResponseModel[list[ResearchActResponse]]:
+        projects = self.queryagent.execute_query(
+            db_connection = db,
+            query = self.res_query.GETALLPROJ,
+            return_single = False
+        ) or []
+        return self._ok(request_id, "Projects retrieved successfully", [ResearchActResponse(**p) for p in projects])
 
     def update_research_project(self, db: Connection, request_id: str, project_id: int, column_name: str, new_value: Any) -> ResponseModel[ResearchActResponse]:
         self.res_service_logger.info("Calling for update of project [{}]".format(project_id))

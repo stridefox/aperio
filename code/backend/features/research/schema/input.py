@@ -32,17 +32,17 @@ class  BaseResearchProject (BaseModel):
     expected_end_time (datetime): Projected end date of project. Not allowed to be null.
     actual_end_time (datetime): Actual end date. May be null.
     is_tentative (bool): Indicates whether project is tentative. Tentative projects are worth setting up even if not fully confirmed.
-    started_by (int): user id of the PI.
+    started_by (int): user id of the PI. Defaults to the user creating the project.
     project_title (string): Title of the research project.
     description (string): desc or notes
     """
-    started_on: datetime | None
+    started_on: datetime | None = None
     expected_end_time: datetime
-    actual_end_time: datetime | None
-    is_tentative: bool | None
-    started_by: int 
-    project_title: str | None
-    description: str | None
+    actual_end_time: datetime | None = None
+    is_tentative: bool | None = None
+    started_by: PositiveInt | None = None
+    project_title: Annotated[str, Field(min_length=1, max_length=50)]
+    description: str | None = None
 
 
 class  CreateResearchProject (BaseResearchProject):

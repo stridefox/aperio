@@ -21,11 +21,6 @@ class AuthQuery:
     (%s)
     """
 
-    CHECK_ACTIVE = """
-    SELECT is_active FROM Users
-        WHERE username = %s
-    """
-
     CHECK_INVALID = """
     SELECT CASE 
         WHEN EXISTS (

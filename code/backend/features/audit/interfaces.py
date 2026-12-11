@@ -20,16 +20,16 @@ class AuditInterface(Protocol):
     def purpose(self) -> str:
         ...
 
-    def list_query_logs(self, filters: QueryLogFilters, db: Connection, request_id: str) -> ResponseModel[Page[QueryLogEntry]]:
+    def list_query_logs(self, filters: QueryLogFilters, limit: int, offset: int, db: Connection, request_id: str) -> ResponseModel[Page[QueryLogEntry]]:
         ...
 
     def get_query_log(self, query_id: int, db: Connection, request_id: str) -> ResponseModel[QueryLogDetail]:
         ...
 
-    def list_data_changes(self, filters: DataChangeLogFilters, db: Connection, request_id: str) -> ResponseModel[Page[DataChangeEntry]]:
+    def list_data_changes(self, filters: DataChangeLogFilters, limit: int, offset: int, db: Connection, request_id: str) -> ResponseModel[Page[DataChangeEntry]]:
         ...
 
-    def list_pii_policies(self, db: Connection, request_id: str) -> ResponseModel[list[PIIPolicyResponse]]:
+    def list_pii_policies(self, limit: int, offset: int, db: Connection, request_id: str) -> ResponseModel[Page[PIIPolicyResponse]]:
         ...
 
     def get_pii_policy(self, policy_id: int, db: Connection, request_id: str) -> ResponseModel[PIIPolicyResponse]:

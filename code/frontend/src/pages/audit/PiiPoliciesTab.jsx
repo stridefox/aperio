@@ -1,27 +1,13 @@
-import { useEffect, useState } from 'react'
 import { Box, TableCell, TableRow } from '@mui/material'
-import { getErrorMessage } from '../../api/client'
 import { piiPolicies } from '../../api/audit'
 import TableShell from '../../components/TableShell'
 import { formatTimestamp } from './format'
+import { usePagedList } from './usePagedList'
+
+const NO_FILTERS = {}
 
 export default function PiiPoliciesTab() {
-  const [result, setResult] = useState({ loading: true, error: '', items: [] })
-
-  useEffect(() => {
-    let ignore = false
-    piiPolicies
-      .list()
-      .then((items) => {
-        if (!ignore) setResult({ loading: false, error: '', items })
-      })
-      .catch((error) => {
-        if (!ignore) setResult({ loading: false, error: getErrorMessage(error, 'Could not load PII policies'), items: [] })
-      })
-    return () => {
-      ignore = true
-    }
-  }, [])
+  const result = usePagedList(piiPolicies.list, NO_FILTERS)
 
   return (
     <TableShell columns={['Policy', 'Description', 'Handler', 'Match pattern', 'Last changed']} list={result} emptyText="No PII policies yet.">

@@ -2,7 +2,7 @@
 
 React + Vite single-page app for Aperio, using MUI for components, React Router for pages and axios for API calls.
 
-This is currently a **wireframe**. It covers logging in and out, session handling, a role-based main menu, and a neo-brutalist visual style. Every feature page is a "Coming soon" placeholder, because the backend only implements the `/auth` endpoints so far.
+It covers logging in and out, session handling, a permission-based main menu, the Administration pages (Users, Roles, Permissions), the Audit Log, and the research Projects and Deliverables pages. Literatures and Experiments are still "Coming soon" placeholders, because the backend has no routes for them yet.
 
 ## Prerequisites
 
@@ -107,9 +107,9 @@ All passwords are `test1234`.
 
 | Username | Role (`role_id`) | Can see |
 |---|---|---|
-| `testuser` | Admin (1) | Research (Literatures, Experiments, Deliverables) and Administration (Users, Roles, Permissions) |
+| `testuser` | Admin (1) | Research (Projects, Deliverables, plus the Literatures and Experiments placeholders) and Administration (Users, Roles, Permissions). Can manage projects and deliverables |
 | `auditor` | Auditor (2) | Audit Log only. Lands straight on it, with no main menu or side menu |
-| `researcher` | User (3) | Research only |
+| `researcher` | Researcher (3) | Research only. Can view projects and manage deliverables, but not create or change projects |
 
 A role that can see exactly one page skips the main menu and goes straight to that page, with no side menu. A user whose `role_id` isn't 1, 2 or 3 sees no feature pages, plus a message to contact an administrator.
 

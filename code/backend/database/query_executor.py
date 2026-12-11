@@ -10,41 +10,18 @@ from pymysql.cursors import DictCursor
 
 # Importing from local modules 
 from core.exceptions import APIException
-from core.logging import Logger
-
-logger = Logger("query_executor").initialize_logger()
-
-DUPLICATE_ENTRY = 40920
-ROW_REFERENCED = 40921
-MISSING_REFERENCE = 40020
-
-# MySQL errors a client can cause and fix, keyed by MySQL error number
-CLIENT_DB_ERRORS = {
-    1062: (DUPLICATE_ENTRY, "A record with these details already exists."),
-    1451: (ROW_REFERENCED, "This record is still referenced by other records."),
-    1452: (MISSING_REFERENCE, "This refers to a record that doesn't exist."),
-}
 
 
 class QueryExecutor: 
-    def _to_api_exception(self, error: Error) -> APIException:
-        code = error.args[0] if error.args else None
-
-        # pymysql reads the error number as a signed 16-bit int, so 40013 arrives as -25523
-        if isinstance(code, int) and code < 0:
-            code += 65536
-
-        # SIGNALs in the SQL routines use API status codes (e.g. 40011) as MYSQL_ERRNO
-        if isinstance(code, int) and 40000 <= code < 60000:
-            return APIException(api_status_code = code, api_status_message = error.args[1])
-
-        if code in CLIENT_DB_ERRORS:
-            logger.warning("Database error: {}".format(error))
-            api_status_code, api_status_message = CLIENT_DB_ERRORS[code]
-            return APIException(api_status_code = api_status_code, api_status_message = api_status_message)
-
-        logger.error("Database error: {}".format(error))
-        return APIException(api_status_code = 50000, api_status_message = "Database error")
+    @staticmethod
+    def _raise_db_exception(e: Error):
+        code = int(e.args[0]) if e.args else 50000
+        api_status_code = code if 10000 <= code < 60000 else 40000
+        api_status_message = e.args[1] if len(e.args) > 1 else str(e)
+        raise APIException(
+            api_status_code = api_status_code,
+            api_status_message = api_status_message
+        )
 
     def execute_query(
         self,
@@ -87,7 +64,7 @@ class QueryExecutor:
                 result = cursor.fetchone()
                 return result
             except Error as e:
-                raise self._to_api_exception(e)
+                self._raise_db_exception(e)
 
     def _retrieve_multiple_records(
         self,
@@ -108,7 +85,7 @@ class QueryExecutor:
                 cursor.execute(query, params)
                 result = cursor.fetchall()
             except Error as e:
-                raise self._to_api_exception(e)
+                self._raise_db_exception(e)
 
             return result
 
@@ -116,7 +93,7 @@ class QueryExecutor:
         self,
         db_connection: Connection,
         queries: list[str],
-        params: list[tuple] | None = None
+        params: list[tuple] = []
     ):
         """
         Executes multiple queries in the database.
@@ -128,10 +105,10 @@ class QueryExecutor:
         """
         with db_connection.cursor(DictCursor) as cursor:
             try:
-                for query, param in zip(queries, params or [None] * len(queries), strict = True):
+                for query, param in zip(queries, params):
                     cursor.execute(query, param)
             except Error as e:
-                raise self._to_api_exception(e)
+                self._raise_db_exception(e)
 
     def execute_procedure(
         self,
@@ -152,7 +129,7 @@ class QueryExecutor:
                 cursor.callproc(procedure_query, params)
 
             except Error as e:
-                raise self._to_api_exception(e)
+                self._raise_db_exception(e)
 
     def execute_function(
         self,
@@ -174,4 +151,4 @@ class QueryExecutor:
                 result = cursor.fetchone()
                 return result
             except Error as e:
-                raise self._to_api_exception(e)
+                self._raise_db_exception(e)

@@ -10,18 +10,14 @@ from typing import Literal, Optional
 
 QueryType = Literal["CREATE", "UPDATE", "DELETE", "SELECT", "ROLLBACK", "INSERT"]
 
-class Pagination(BaseModel):
-    limit: int = Field(default = 50, ge = 1, le = 500)
-    offset: int = Field(default = 0, ge = 0)
-
-class QueryLogFilters(Pagination):
+class QueryLogFilters(BaseModel):
     created_by: Optional[int] = None
     query_type: Optional[QueryType] = None
     start_date: Optional[datetime] = None
     end_date: Optional[datetime] = None
     pii_policy_id: Optional[int] = None
 
-class DataChangeLogFilters(Pagination):
+class DataChangeLogFilters(BaseModel):
     query_id: Optional[int] = None
     research_id: Optional[int] = None
     experiment_id: Optional[int] = None

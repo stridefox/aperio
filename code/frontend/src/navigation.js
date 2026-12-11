@@ -1,3 +1,4 @@
+import FolderIcon from '@mui/icons-material/Folder'
 import MenuBookIcon from '@mui/icons-material/MenuBook'
 import ScienceIcon from '@mui/icons-material/Science'
 import AssignmentIcon from '@mui/icons-material/Assignment'
@@ -11,8 +12,8 @@ import HistoryIcon from '@mui/icons-material/History'
 export const SECTIONS = [
   {
     title: 'Research',
-    // TODO: no research permissions are seeded yet, so these stay hidden until the research feature adds view_research
     pages: [
+      { path: '/research/projects', permission: 'view_research', title: 'Projects', description: 'Research projects and their teams', icon: FolderIcon },
       { path: '/research/literatures', permission: 'view_research', title: 'Literatures', description: 'Browse and manage research papers', icon: MenuBookIcon },
       { path: '/research/experiments', permission: 'view_research', title: 'Experiments', description: 'Track experiments and their results', icon: ScienceIcon },
       { path: '/research/deliverables', permission: 'view_research', title: 'Deliverables', description: 'Manage research outputs', icon: AssignmentIcon },

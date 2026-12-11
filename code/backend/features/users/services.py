@@ -15,7 +15,7 @@ from core.exceptions import APIException
 from core.logging import Logger
 from core.response_model import ResponseModel, APIResponse
 from core.security import PasswordManager
-from database.query_executor import DUPLICATE_ENTRY, MISSING_REFERENCE, ROW_REFERENCED, QueryExecutor
+from database.query_executor import QueryExecutor
 from features.users.exceptions import (
     UserDeleteError,
     UserNotDefined,
@@ -90,10 +90,6 @@ class UserService(UserInterface):
                 )
             )
         except APIException as error:
-            if error.api_status_code == DUPLICATE_ENTRY:
-                error.api_status_message = "A user with this username or email already exists."
-            elif error.api_status_code == MISSING_REFERENCE:
-                error.api_status_message = "The role or supervisor doesn't exist."
             error.request_id = request_id
             raise
 
@@ -242,7 +238,8 @@ class UserService(UserInterface):
                 params = (user_id,)
             )
         except APIException as error:
-            if error.api_status_code == ROW_REFERENCED:
+            # A foreign key is the only way this delete can fail
+            if error.api_status_code == 40000:
                 error.api_status_message = (
                     "This user is referenced by other records, such as ones they created or logged. "
                     "Suspend them instead."
