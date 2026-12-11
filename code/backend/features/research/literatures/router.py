@@ -4,9 +4,8 @@
 
 
 # Importing the necessary modules 
-from fastapi import APIRouter, Body, status
-from pydantic import SecretStr
-from typing import Annotated, List
+from fastapi import APIRouter, status
+from typing import List
 
 # Importing from local modules 
 from core.logging import Logger
@@ -19,7 +18,7 @@ from features.research.literatures.schema.input import InputLiteratureDetails, A
 from features.research.literatures.schema.response import LiteratureResponse, AuthorResponse, WorkResponse
 
 # Creating a router
-literatures_router = APIRouter(prefix = "/users", tags = ["Users"])
+literatures_router = APIRouter(prefix = "/research", tags = ["Literature"])
 
 # Creating a logger for the application 
 literatures_logger = Logger("literatures_logger").initialize_logger()
@@ -33,7 +32,7 @@ db_conn = RelationalDatabaseConnection().db_connection
 req_id = RequestIDGenerator().request_id
 
 @literatures_router.post(
-    path = "/add",
+    path = "/add/literature",
     status_code = status.HTTP_201_CREATED, 
     response_model = ResponseModel[LiteratureResponse]
 )
@@ -57,7 +56,7 @@ def create_literature(db: db_conn,
         return literatures_service.create_literature(db, request_id, inputinfo, authors)
 
 @literatures_router.put(
-    path = "/update/literature", 
+    path = "/literature/update", 
     status_code = status.HTTP_200_OK, 
     response_model = ResponseModel[LiteratureResponse]
 )
@@ -80,7 +79,7 @@ def update_literature(db: db_conn,
         return literatures_service.update_literature(db, request_id, doi, inputinfo)
 
 @literatures_router.put(
-    path = "/suspend",
+    path = "/authors/suspend",
     status_code = status.HTTP_200_OK,
     response_model = ResponseModel[LiteratureResponse]
 )
@@ -104,7 +103,7 @@ def update_authors(db: db_conn,
 
 
 @literatures_router.delete(
-    path = "/remove",
+    path = "/literature/remove",
     status_code = status.HTTP_200_OK,
     response_model = ResponseModel
 )
@@ -121,11 +120,11 @@ def delete_literature(db: db_conn, request_id: str, doi: str):
         return literatures_service.delete_literature(db, request_id, doi)
 
 @literatures_router.delete(
-    path = "/remove",
+    path = "/authors/remove",
     status_code = status.HTTP_200_OK,
     response_model = ResponseModel
 )
-def delete_author(db: db_conn, request_id: str, author_id: int) -> ResponseModel:
+def delete_author(db: db_conn, request_id: str, author_id: int):
     """
     Deletes a specific author entry from the database.
     
@@ -137,11 +136,11 @@ def delete_author(db: db_conn, request_id: str, author_id: int) -> ResponseModel
     return literatures_service.delete_author(db, request_id, author_id)
 
 @literatures_router.get(
-    path = "/view/{doi}",
+    path = "/literature/view/{doi}",
     status_code = status.HTTP_200_OK,
-    response_model = ResponseModel[LiteratureResponse]
+    response_model = ResponseModel[WorkResponse]
 )
-def get_literature(self, db: db_conn, request_id: str, doi: str):
+def get_work(self, db: db_conn, request_id: str, doi: str):
         """
         Retrieves a specific literature entry from the database.
         
@@ -157,7 +156,7 @@ def get_literature(self, db: db_conn, request_id: str, doi: str):
 
 
 @literatures_router.get(
-    path = "/view/all",
+    path = "/literature/view/{research_project_id}",
     status_code = status.HTTP_200_OK,
     response_model = ResponseModel[List[LiteratureResponse]]
 )
@@ -174,7 +173,7 @@ def list_all_literature(db: db_conn, request_id: str, research_project_id: int):
     return literatures_service.list_all_literature(db, request_id, research_project_id)
 
 @literatures_router.get(
-    path = "/view/all",
+    path = "/literature/view/{deliverable_id}",
     status_code = status.HTTP_200_OK,
     response_model = ResponseModel[List[LiteratureResponse]]
 )
@@ -191,11 +190,11 @@ def list_deliverable_literature(db: db_conn, request_id: str, deliverable_id: in
         return literatures_service.list_deliverable_literature(db, request_id, deliverable_id)
     
 @literatures_router.get(
-    path = "/view/all",
+    path = "/literature/view/{author_id}",
     status_code = status.HTTP_200_OK,
     response_model = ResponseModel[List[LiteratureResponse]]
 ) 
-def search_all_literature_by_author(db: db_conn, request_id: str, author_id: int) -> ResponseModel[List[LiteratureResponse]]:
+def search_all_literature_by_author(db: db_conn, request_id: str, author_id: int):
     """
     Searches for literature entries (database-wide) based on author.
     
@@ -209,11 +208,11 @@ def search_all_literature_by_author(db: db_conn, request_id: str, author_id: int
 
 
 @literatures_router.get(
-    path = "/view/all",
+    path = "/authors/view/name",
     status_code = status.HTTP_200_OK,
-    response_model = ResponseModel[List[LiteratureResponse]]
+    response_model = ResponseModel[List[AuthorResponse]]
 )
-def find_author(db: db_conn, request_id: str, fn: str, ln: str) -> ResponseModel[List[AuthorResponse]]:
+def find_author(db: db_conn, request_id: str, fn: str, ln: str):
     """
     Find author by name.
 
@@ -223,4 +222,38 @@ def find_author(db: db_conn, request_id: str, fn: str, ln: str) -> ResponseModel
         fn (str): relevant author.
         ln (str): relevant author.
     """   
-    return literatures_service.find_author(db, request_id, fn, ln)                                
+    return literatures_service.find_author(db, request_id, fn, ln)
+
+@literatures_router.post(
+    path = "/attribution/add",
+    status_code = status.HTTP_201_CREATED, 
+    response_model = ResponseModel
+)
+def new_attribution(db: db_conn, request_id: str, doi: str, author: int):
+    """
+    Add new attribution
+    
+    Args:
+        db (Connection): The database connection object.
+        request_id (int): The ID of the request made. 
+        doi (str): relevant literature.
+        author (int): relevant author.
+    """ 
+    return literatures_service.new_attribution(db, request_id, doi, author)   
+
+@literatures_router.delete(
+    path = "/attribution/remove",
+    status_code = status.HTTP_200_OK,
+    response_model = ResponseModel
+)
+def remove_attribution(db: db_conn, request_id: str, doi: str, author: int):
+    """
+    Remove an attribution
+    
+    Args:
+        db (Connection): The database connection object.
+        request_id (int): The ID of the request made. 
+        doi (str): relevant literature.
+        author (int): relevant author.
+    """  
+    return literatures_service.remove_attribution(db, request_id, doi, author)    

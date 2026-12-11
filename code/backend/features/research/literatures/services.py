@@ -177,7 +177,7 @@ class LiteratureServices(LiteratureInterface):
             ).to_json_response()              
 
 
-    def get_literature(self, db: Connection, request_id: str, doi: str) -> ResponseModel[LiteratureResponse]:
+    def get_work(self, db: Connection, request_id: str, doi: str) -> ResponseModel[WorkResponse]:
         """
         Retrieves a specific literature entry work info from the database.
         
@@ -397,5 +397,99 @@ class LiteratureServices(LiteratureInterface):
                 api_status_message = "Fetch successful",
                 data = [AuthorResponse(**q) for q in (query or [])]
             )
-        ).to_json_response()                                                     
+        ).to_json_response() 
+
+    def new_attribution(self, db: Connection, request_id: str, doi: str, author: int) -> ResponseModel:
+        """
+        Add new attribution
+        
+        Args:
+            db (Connection): The database connection object.
+            request_id (int): The ID of the request made. 
+            doi (str): relevant literature.
+            author (int): relevant author.
+        """ 
+        self.res_service_logger.info("Adding attribution [{}]".format(request_id))
+       
+        # check that literature entry exists
+        query = self.queryagent.execute_query(
+                    db_connection = db,
+                    query = self.literature_query.GETLITENTRY,
+                    params = (doi,)
+        )
+        if not query:
+            raise NotFound("Literature entry not found.")  
+
+        # check that author entry exists
+        query = self.queryagent.execute_query(
+                            db_connection = db,
+                            query = self.literature_query.AUTHOREXISTS,
+                            params = (author,)
+                )
+        if not query:
+                raise NotFound("Author entry not found.")  
+
+        # check attributions
+        query = self.queryagent.execute_query(
+                                    db_connection = db,
+                                    query = self.literature_query.ATTRIBUTIONEXISTS2,
+                                    params = (author,)
+                        )
+        if query:
+                raise ValueError("Attribution already exists.")
+        else:
+            self.queryagent.execute_query(
+                                db_connection = db,
+                                query = self.literature_query.ADDATTRIBUTION,
+                                params = (author, doi, )
+            )
+            self.res_service_logger.info("Create attribution success [{}]".format(request_id))
+            return ResponseModel(
+                server_status_code = status.HTTP_200_OK,
+                request_id = request_id,
+                api_data = APIResponse(
+                    api_status_code = 20000,
+                    api_status_message = "Add attribution successful",
+                    data = None
+                )
+            ).to_json_response()  
+
+               
     
+
+    def remove_attribution(self, db: Connection, request_id: str, doi: str, author: int) -> ResponseModel:
+        """
+        Remove an attribution
+        
+        Args:
+            db (Connection): The database connection object.
+            request_id (int): The ID of the request made. 
+            doi (str): relevant literature.
+            author (int): relevant author.
+        """
+        query = self.queryagent.execute_query(
+                                            db_connection = db,
+                                            query = self.literature_query.ATTRIBUTIONEXISTS2,
+                                            params = (author,)
+                                )
+        if not query:
+                raise ValueError("Attribution already exists.")
+        else:
+            self.queryagent.execute_query(
+                                db_connection = db,
+                                query = self.literature_query.REMOVEATTRIBUTION,
+                                params = (author, doi, )
+            )
+            self.res_service_logger.info("Remove attribution success [{}]".format(request_id))
+            return ResponseModel(
+                server_status_code = status.HTTP_200_OK,
+                request_id = request_id,
+                api_data = APIResponse(
+                    api_status_code = 20000,
+                    api_status_message = "Remove attribution successful",
+                    data = None
+                )
+            ).to_json_response()  
+            
+
+       

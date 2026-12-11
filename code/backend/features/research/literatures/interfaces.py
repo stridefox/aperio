@@ -8,7 +8,7 @@ from typing import Protocol, runtime_checkable, List
 from features.auth.schema.input import UserInformation
 from core.response_model import ResponseModel
 from features.research.literatures.schema.input import InputLiteratureDetails, AuthorDetails
-from features.research.literatures.schema.response import LiteratureResponse, AuthorResponse
+from features.research.literatures.schema.response import LiteratureResponse, AuthorResponse, WorkResponse
 
 @runtime_checkable
 class LiteratureInterface(Protocol):
@@ -66,7 +66,7 @@ class LiteratureInterface(Protocol):
             inputinfo (AuthorDetails): The author data to be changed.
         """
 
-    def get_literature(self, db: Connection, request_id: str, doi: str) -> ResponseModel[LiteratureResponse]:
+    def get_work(self, db: Connection, request_id: str, doi: str) -> ResponseModel[WorkResponse]:
         """
         Retrieves a specific literature entry from the database.
         
@@ -87,7 +87,7 @@ class LiteratureInterface(Protocol):
             doi (str): doi (digital object identifier) is given to most written media. Serving as p-key.
         """
 
-    def list_all_literature(self, db: Connection, request_id: str, research_project_id: int) -> ResponseModel[List[LiteratureResponse]]:
+    def list_all_literature(self, db: Connection, request_id: str, research_project_id: int) -> ResponseModel[List[WorkResponse]]:
         """
         Lists all literature entries associated with a given research project.
 
@@ -98,7 +98,7 @@ class LiteratureInterface(Protocol):
         
         """
     
-    def list_deliverable_literature(self, db: Connection, request_id: str, deliverable_id: int) ->ResponseModel[List[LiteratureResponse]]:
+    def list_deliverable_literature(self, db: Connection, request_id: str, deliverable_id: int) ->ResponseModel[List[WorkResponse]]:
         """
         Lists all literature entries associated with a given deliverable.
         
@@ -109,7 +109,7 @@ class LiteratureInterface(Protocol):
         
         """
 
-    def search_all_literature_by_author(self, db: Connection, request_id: str, author_id: int) -> ResponseModel[List[LiteratureResponse]]:
+    def search_all_literature_by_author(self, db: Connection, request_id: str, author_id: int) -> ResponseModel[List[WorkResponse]]:
         """
         Searches for literature entries (database-wide) based on author.
         
@@ -140,3 +140,26 @@ class LiteratureInterface(Protocol):
             fn (str): relevant author.
             ln (str): relevant author.
         """                                   
+
+    def new_attribution(self, db: Connection, request_id: str, doi: str, author: int) -> ResponseModel:
+        """
+        Add new attribution.
+        
+        Args:
+            db (Connection): The database connection object.
+            request_id (int): The ID of the request made. 
+            doi (str): relevant literature.
+            author (int): relevant author.
+        """    
+
+    def remove_attribution(self, db: Connection, request_id: str, doi: str, author: int) -> ResponseModel:
+        """
+        Remove an attribution.
+        
+        Args:
+            db (Connection): The database connection object.
+            request_id (int): The ID of the request made. 
+            doi (str): relevant literature.
+            author (int): relevant author.
+        """  
+        

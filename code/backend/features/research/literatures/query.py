@@ -10,8 +10,8 @@ class LiteratureQuery:
         GROUP_CONCAT(CONCAT(Authors.last_name, ", ", Authors.first_name)) as authors,
         Literature.deliverable_id AS latest_relevant_deliverable
     FROM Literature 
-    JOIN Attribution ON Attribution.literature_id = Literature.literature_id
-    JOIN Authors ON Attribution.author_id = Attribution.author_id
+        JOIN Attribution ON Attribution.literature_id = Literature.literature_id
+        JOIN Authors ON Attribution.author_id = Attribution.author_id
     WHERE Attribution.literature_id = %s
     """
 
@@ -23,8 +23,8 @@ class LiteratureQuery:
         GROUP_CONCAT(CONCAT(Authors.last_name, ", ", Authors.first_name)) as authors,
         Literature.deliverable_id AS latest_relevant_deliverable
     FROM Literature 
-    JOIN Attribution ON Attribution.literature_id = Literature.literature_id
-    JOIN Authors ON Attribution.author_id = Attribution.author_id
+        JOIN Attribution ON Attribution.literature_id = Literature.literature_id
+        JOIN Authors ON Attribution.author_id = Attribution.author_id
     WHERE Authors.last_name = %s AND Authors.first_name = %s
     """
 
@@ -69,7 +69,7 @@ class LiteratureQuery:
             title,
             source,
             deliverable_id)
-    VALUES (%s, %s, %s, %s);
+    VALUES (%s, %s, %s, %s)
     """
 
     EDITLITENTRY = """
@@ -79,16 +79,16 @@ class LiteratureQuery:
         title  = %s
         source  = %s
         deliverable_id  = %s
-    WHERE literature_id = %s; 
+    WHERE literature_id = %s
     """
 
     GETLITENTRY = """
-    SELECT * FROM Literature WHERE literature_id = %s;
+    SELECT * FROM Literature WHERE literature_id = %s
     """
 
     DELETELITENTRY = """
-        DELETE FROM Literature
-        WHERE literature_id = %s;
+    DELETE FROM Literature
+    WHERE literature_id = %s
     """
 
     EDITAUTHORENTRY = """
@@ -99,21 +99,33 @@ class LiteratureQuery:
         profession = %s,
         active_since = %s,
         reference = %s
-    WHERE author_id = %s; 
+    WHERE author_id = %s
     """
 
     ATTRIBUTIONEXISTS = """
-    SELECT * FROM Attribution WHERE author_id = %s;
+    SELECT * FROM Attribution WHERE author_id = %s
+    """
+
+    ATTRIBUTIONEXISTS2 = """
+    SELECT * FROM Attribution WHERE literature_id = %s AND author_id = %s
     """
 
     DELETEAUTHORENTRY = """
-    SELECT * FROM Attribution WHERE author_id = %s;
+    SELECT * FROM Attribution WHERE author_id = %s
     """
 
     AUTHOREXISTS = """
-    SELECT * FROM Authors WHERE author_id = %s;
+    SELECT * FROM Authors WHERE author_id = %s
     """
 
     AUTHORBYNAME = """
-        SELECT * FROM Authors WHERE first_name = %s AND last_name=%s;
-        """
+    SELECT * FROM Authors WHERE first_name = %s AND last_name=%s
+    """
+    
+    ADDATTRIBUTION = """
+    INSERT INTO Attribution (author_id, literature_id) VALUES (%s, %s)
+    """
+
+    REMOVEATTRIBUTION = """
+    DELETE FROM Attribution WHERE author_id = %s AND literature_id = %s
+    """
