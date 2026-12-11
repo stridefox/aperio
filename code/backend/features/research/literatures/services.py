@@ -29,7 +29,8 @@ class LiteratureServices(LiteratureInterface):
 
     def create_literature(self, db: Connection,
                           request_id: str,
-                          inputinfo: InputLiteratureDetails
+                          inputinfo: InputLiteratureDetails,
+                          authors: List[AuthorDetails],
                           ) -> ResponseModel[LiteratureResponse]:
         """
         Creates a new literature entry in the database.
@@ -44,7 +45,7 @@ class LiteratureServices(LiteratureInterface):
 
         self.queryagent.execute_query(
             db_connection = db,
-            query = self.deliverable_query.CREATELITENTRY,
+            query = self.literature_query.CREATELITENTRY,
             params = (
                 inputinfo.doi,
                 inputinfo.title,
@@ -52,6 +53,19 @@ class LiteratureServices(LiteratureInterface):
                 inputinfo.deliverable_id,
             )
         )
+
+        # get lit id
+        new_id = self.queryagent.execute_query(
+                            db_connection = db,
+                            query = self.literature_query.GETLATESTID
+        )
+        
+        # handle attributions
+        for author  in authors:
+            self.queryagent.execute_query(
+                    db_connection = db,
+                    query = "CALL handle_attribution(%s, %s, %s, %s);",
+                    params = (new_id, author.author_first, author.author_last, author.profession)) 
 
     def update_literature(self, db: Connection,
                           request_id: str,
@@ -73,7 +87,7 @@ class LiteratureServices(LiteratureInterface):
         # check that literature entry exists
         query = self.queryagent.execute_query(
                     db_connection = db,
-                    query = self.deliverable_query.GETLITENTRY,
+                    query = self.literature_query.GETLITENTRY,
                     params = (doi,)
         )
         if not query:
@@ -82,7 +96,7 @@ class LiteratureServices(LiteratureInterface):
             # call query
             self.queryagent.execute_query(
                     db_connection = db,
-                    query = self.deliverable_query.EDITLITENTRY,
+                    query = self.literature_query.EDITLITENTRY,
                     params = (inputinfo.doi,
                         inputinfo.title,
                         inputinfo.source,
@@ -92,7 +106,7 @@ class LiteratureServices(LiteratureInterface):
             # Query to get the updated data
             updated = self.queryagent.execute_query(
                 db_connection = db,
-                query = self.deliverable_query.GETLITENTRY,
+                query = self.literature_query.GETLITENTRY,
                 params = (inputinfo.doi,
                     inputinfo.title,
                     inputinfo.source,
@@ -131,7 +145,7 @@ class LiteratureServices(LiteratureInterface):
         # check that author entry exists
         query = self.queryagent.execute_query(
                             db_connection = db,
-                            query = self.deliverable_query.AUTHOREXISTS,
+                            query = self.literature_query.AUTHOREXISTS,
                             params = (author_id,)
                 )
         if not query:
@@ -140,7 +154,7 @@ class LiteratureServices(LiteratureInterface):
             # call query
             self.queryagent.execute_query(
                 db_connection = db,
-                query = self.deliverable_query.EDITAUTHORENTRY,
+                query = self.literature_query.EDITAUTHORENTRY,
                 params = (inputinfo.first_name,
                         inputinfo.last_name,
                         inputinfo.profession,
@@ -151,7 +165,7 @@ class LiteratureServices(LiteratureInterface):
             # Query to get the updated data
             updated = self.queryagent.execute_query(
                 db_connection = db,
-                query = self.deliverable_query.AUTHOREXISTS,
+                query = self.literature_query.AUTHOREXISTS,
                 params = (author_id,)         
                 ) 
 
@@ -180,7 +194,7 @@ class LiteratureServices(LiteratureInterface):
 
         query = self.queryagent.execute_query(
             db_connection = db,
-            query = self.deliverable_query.GETWORKINFO,
+            query = self.literature_query.GETWORKINFO,
             params = (doi,)         
             ) 
 
@@ -210,7 +224,7 @@ class LiteratureServices(LiteratureInterface):
          # check that literature entry exists
         query = self.queryagent.execute_query(
                     db_connection = db,
-                    query = self.deliverable_query.GETLITENTRY,
+                    query = self.literature_query.GETLITENTRY,
                     params = (doi,)
         )
         if not query:
@@ -218,7 +232,7 @@ class LiteratureServices(LiteratureInterface):
 
         self.queryagent.execute_query(
             db_connection = db,
-            query = self.deliverable_query.DELETELITENTRY,
+            query = self.literature_query.DELETELITENTRY,
             params = (doi,)
         ) 
         self.res_service_logger.info("Deletion successful [{}]".format(request_id))
@@ -246,7 +260,7 @@ class LiteratureServices(LiteratureInterface):
         # check that author entry exists
         query = self.queryagent.execute_query(
                             db_connection = db,
-                            query = self.deliverable_query.AUTHOREXISTS,
+                            query = self.literature_query.AUTHOREXISTS,
                             params = (author_id,)
                 )
         if not query:
@@ -255,7 +269,7 @@ class LiteratureServices(LiteratureInterface):
         # delete call
         self.queryagent.execute_query(
             db_connection = db,
-            query = self.deliverable_query.DELETEAUTHORENTRY,
+            query = self.literature_query.DELETEAUTHORENTRY,
             params = (author_id,)
         )
         self.res_service_logger.info("Deletion successful [{}]".format(request_id))
@@ -283,7 +297,7 @@ class LiteratureServices(LiteratureInterface):
         self.res_service_logger.info("Fetching literature entries by project [{}]".format(request_id))
         query = self.queryagent.execute_query(
                     db_connection = db,
-                    query = self.deliverable_query.GETWORKINFOBYPROJ,
+                    query = self.literature_query.GETWORKINFOBYPROJ,
                     params = (research_project_id,),
                     return_single = False         
                     ) 
@@ -295,7 +309,7 @@ class LiteratureServices(LiteratureInterface):
             api_data = APIResponse(
                 api_status_code = 20000,
                 api_status_message = "Fetch successful",
-                data = [WorkResponse(**query) for query in (query or [])]
+                data = [WorkResponse(**q) for q in (query or [])]
             )
         ).to_json_response()           
         
@@ -312,7 +326,7 @@ class LiteratureServices(LiteratureInterface):
         self.res_service_logger.info("Fetching literature entries by deliverable [{}]".format(request_id))
         query = self.queryagent.execute_query(
                     db_connection = db,
-                    query = self.deliverable_query.GETWORKINFOBYDELIVERABLE,
+                    query = self.literature_query.GETWORKINFOBYDELIVERABLE,
                     params = (deliverable_id,),
                     return_single = False         
                     ) 
@@ -324,7 +338,7 @@ class LiteratureServices(LiteratureInterface):
             api_data = APIResponse(
                 api_status_code = 20000,
                 api_status_message = "Fetch successful",
-                data = [WorkResponse(**query) for query in (query or [])]
+                data = [WorkResponse(**q) for q in (query or [])]
             )      
         ).to_json_response()   
     
@@ -341,7 +355,7 @@ class LiteratureServices(LiteratureInterface):
         self.res_service_logger.info("Fetching literature entries by author [{}]".format(request_id))
         query = self.queryagent.execute_query(
                     db_connection = db,
-                    query = self.deliverable_query.GETWORKINFOBYAUTHOR,
+                    query = self.literature_query.GETWORKINFOBYAUTHOR,
                     params = (ln, fn,),
                     return_single = False         
                     ) 
@@ -353,7 +367,7 @@ class LiteratureServices(LiteratureInterface):
             api_data = APIResponse(
                 api_status_code = 20000,
                 api_status_message = "Fetch successful",
-                data = WorkResponse(**query)
+                data = [WorkResponse(**q) for q in (query or [])]
             )
         ).to_json_response()                   
 
@@ -373,7 +387,7 @@ class LiteratureServices(LiteratureInterface):
         self.res_service_logger.info("Finding author entries by name [{}]".format(request_id))
         query = self.queryagent.execute_query(
                     db_connection = db,
-                    query = self.deliverable_query.AUTHORBYNAME,
+                    query = self.literature_query.AUTHORBYNAME,
                     params = (fn, ln,),
                     return_single = False         
                     ) 
@@ -385,7 +399,7 @@ class LiteratureServices(LiteratureInterface):
             api_data = APIResponse(
                 api_status_code = 20000,
                 api_status_message = "Fetch successful",
-                data = [AuthorResponse(**query) for query in (query or [])]
+                data = [AuthorResponse(**q) for q in (query or [])]
             )
         ).to_json_response()                                                     
     

@@ -58,6 +58,11 @@ class LiteratureQuery:
 
     """
 
+    GETLATESTID = """
+    SELECT literature_id FROM Literature
+        WHERE literature_id = LAST_INSERT_ID()
+    """
+
     CREATELITENTRY = """
     INSERT INTO Literature
             (doi,
