@@ -1,13 +1,19 @@
-# features/research/experiments/interfaces.py
-# Interfaces / abstract base classes for the 'research/experiments' feature.
+"""
+/features/research/experiments/interfaces.py
 
+Implements the interface for the experiments feature
+"""
 
-
+# Importing the necessary modules 
+from fastapi import UploadFile, File
 from pymysql.connections import Connection
-from typing import Protocol, runtime_checkable, Any
-from fastapi import UploadFile
+from typing import Protocol, runtime_checkable, List
+
+
+# Importing from local modules
 from core.response_model import ResponseModel
-from features.research.experiments.schema.response import ExperimentResponse, ExperimentQueryResponse
+from features.research.experiments.schema.input import ExperimentInput, ExperimentResultsInput
+from features.research.experiments.schema.response import ExperimentResponse, ExperimentResultsResponse
 
 
 @runtime_checkable
@@ -20,7 +26,10 @@ class ExperimentInterface(Protocol):
         """
         ...
 
-    def create_experiment(self, db: Connection, research_id: int, deliverable_id: int, experiment_title: str, experiment_desc: str, experiment_method: str) -> ResponseModel:
+    def create_experiment(
+        self, 
+        db: Connection, 
+        experiment_info: ExperimentInput) -> ResponseModel[ExperimentResponse]:
         """
         Validate input and create experiment entry.
 
@@ -33,17 +42,23 @@ class ExperimentInterface(Protocol):
             experiment_method (str): Method explained.
         """
 
-    def get_experiment(self, db: Connection, experiment_id: int) -> ResponseModel[ExperimentResponse]:
+    def get_experiment(
+            self, 
+            db: Connection, 
+            experiment_id: int) -> ResponseModel[ExperimentResponse]:
         """
         Return experiment details.
 
         Args:
             db (Connection): The database connection object.
             experiment_id (int): The identifier of the relevant experiment.
-
         """
 
-    def update_experiment(self, db: Connection, experiment_id: int, column_name: str, new_value: Any) -> ResponseModel:
+    def update_experiment(
+            self, 
+            db: Connection, 
+            experiment_id: int, 
+            experiment_info: ExperimentInput) -> ResponseModel[ExperimentResponse]:
         """
         Validate input and edit experiment details entry.
 
@@ -54,17 +69,25 @@ class ExperimentInterface(Protocol):
             new_value (Any): New value          
         """
 
-    def delete_experiment(self, db: Connection, experiment_id: int) -> ResponseModel:
+    def delete_experiment(
+            self, 
+            db: Connection, 
+            experiment_id: int
+        ) -> ResponseModel[ExperimentResponse]:
         """
         Delete experiment entry.
-
 
         Args:
             db (Connection): The database connection object.
             experiment_id (int): The identifier of the relevant experiment.
         """
 
-    def import_experiment_results(self, db: Connection, experiment_id: int, file: UploadFile) -> ResponseModel:
+    def import_experiment_results(
+            self, 
+            db: Connection, 
+            experiment_id: int, 
+            file: UploadFile = File(...)
+        ) -> ResponseModel:
         """
         Mass-updates experiment results from a file.
 
@@ -74,18 +97,26 @@ class ExperimentInterface(Protocol):
             file (UploadFile): file with values.        
         """
 
-    def create_new_experiment_result(self, db: Connection, experiment_id: int, input_data: dict) -> ResponseModel:
+    def create_experiment_results(
+            self, 
+            db: Connection, 
+            experiment_id: int, 
+            exp_result_info: List[ExperimentResultsInput]
+        ) -> ResponseModel:
         """
         Add a new result.
 
         Args:
             db (Connection): The database connection object.
             experiment_id (int): The identifier of the relevant experiment.
-            research_data (dict): A dictionary containing the data. Validation of the data should be performed in this method. 
-           
+            research_data (dict): A dictionary containing the data. Validation of the data should be performed in this method.    
         """
 
-    def edit_experiment_result(self, db: Connection, experiment_id: int, column_name: str, new_value: Any, where: str) -> ResponseModel:
+    def edit_experiment_result(
+            self, 
+            db: Connection, 
+            exp_result_info: ExperimentResultsInput
+        ) -> ResponseModel[ExperimentResultsResponse]:
         """
         Edit experiment-specific results where where_clause = true.
 
@@ -97,7 +128,11 @@ class ExperimentInterface(Protocol):
             where_clause (str):
         """
 
-    def delete_experiment_result(self, db: Connection, experiment_id: int, where: str) -> ResponseModel[ExperimentQueryResponse]:
+    def delete_experiment_result(
+            self, 
+            db: Connection, 
+            experiment_id: int
+        ) -> ResponseModel[ExperimentResultsResponse]:
         """
         Deletes entries where where_clause = true.
 
@@ -110,15 +145,6 @@ class ExperimentInterface(Protocol):
     def query_result_data(self, db: Connection, experiment_id: int, query: str) -> ResponseModel[ExperimentQueryResponse]:
         """
         Run queries on all result_data in given experiment. 
-
-        Args:
-            db (Connection): The database connection object.
-            query (str): SQL query        
-        """    
-    
-    def query_all_data(self, db: Connection, research_id: int, query: str) -> ResponseModel[ExperimentQueryResponse]:
-        """
-        Run queries on all result_data in given project. 
 
         Args:
             db (Connection): The database connection object.

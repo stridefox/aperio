@@ -127,8 +127,10 @@ class DeliverablesInterface(Protocol):
     def list_deliverables(
             self, 
             db: Connection, 
-            research_id: int, 
-            request_id: str
+            research_id: int,
+            request_id: str,
+            limit: int = 10,
+            skip: int = 0
             ) -> ResponseModel[List[DeliverablesResponse]]:
             """
             List a project's deliverables.
@@ -136,7 +138,12 @@ class DeliverablesInterface(Protocol):
             Args:
                 db (Connection): The database connection object.
                 research_id (int): the project's id
-                user_id (int): user id
+                request_id (str): The ID of the request made.
+                limit (int): The maximum number of deliverables to return.
+                skip (int): The number of deliverables to skip.
+
+            Returns:
+                The page of deliverables, with api_url set to the next page if more remain.
             """
 
 
@@ -144,7 +151,9 @@ class DeliverablesInterface(Protocol):
             self, 
             db: Connection, 
             deliverable_id: int, 
-            request_id: str
+            request_id: str, 
+            limit: int = 10, 
+            skip: int = 0
         ) -> ResponseModel[List[ResearchUserResponse]]:
             """
             List a deliverable's assignees.
@@ -152,6 +161,10 @@ class DeliverablesInterface(Protocol):
             Args:
                 db (Connection): The database connection object.
                 deliverable_id (int): deliverable id
+                request_id (str): The ID of the request made.
+                limit (int): The maximum number of assignees to return.
+                skip (int): The number of assignees to skip.
+
+            Returns:
+                The page of assignees, with api_url set to the next page if more remain.
             """  
-   
-   

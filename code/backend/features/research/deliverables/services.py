@@ -301,23 +301,59 @@ class DeliverablesService(DeliverablesInterface):
             )
         ).to_json_response()
 
+    def _get_next_page_url(
+        self,
+        db: Connection,
+        count_query: str,
+        count_params: tuple,
+        base_path: str,
+        limit: int,
+        skip: int
+    ) -> str | None:
+        """
+        Helper method to check if there are more records after the current page
+        and return the URL of the next page if so.
+        """
+        count = self.queryagent.execute_query(
+            db_connection = db,
+            query = count_query,
+            params = count_params
+        )
+
+        if count and count.get("total", 0) > skip + limit:
+            return "{}?limit={}&offset={}".format(base_path, limit, skip + limit)
+        return None
+
     def list_deliverables(
         self,
         db: Connection,
         research_id: int,
-        request_id: str
+        request_id: str,
+        limit: int = 10,
+        skip: int = 0
     ):
         deliverables = self.queryagent.execute_query(
             db_connection = db,
             query = self.deliverable_query.GET_DELIVERABLES_BY_RESEARCH,
-            params = (research_id,),
+            params = (research_id, limit, skip),
             return_single = False
+        )
+
+        # Checking if there are more deliverables beyond this page
+        next_available_url = self._get_next_page_url(
+            db = db,
+            count_query = self.deliverable_query.COUNT_DELIVERABLES_BY_RESEARCH,
+            count_params = (research_id,),
+            base_path = "/research.deliverables/view/research/{}".format(research_id),
+            limit = limit,
+            skip = skip
         )
 
         self.res_service_logger.info("Deliverables retrieved successfully [{}]".format(request_id))
         return ResponseModel(
             server_status_code = status.HTTP_200_OK,
             request_id = request_id,
+            api_url = next_available_url,
             api_data = APIResponse(
                 api_status_code = 20000,
                 api_status_message = "Deliverables retrieved successfully",
@@ -329,7 +365,9 @@ class DeliverablesService(DeliverablesInterface):
         self,
         db: Connection,
         deliverable_id: int,
-        request_id: str
+        request_id: str,
+        limit: int = 10,
+        skip: int = 0
     ):
         # Checking that the deliverable exists
         self._get_existing_deliverable(db, deliverable_id, request_id)
@@ -337,14 +375,25 @@ class DeliverablesService(DeliverablesInterface):
         assignees = self.queryagent.execute_query(
             db_connection = db,
             query = self.deliverable_query.GET_ASSIGNED_USERS,
-            params = (deliverable_id,),
+            params = (deliverable_id, limit, skip),
             return_single = False
+        )
+
+        # Checking if there are more assignees beyond this page
+        next_available_url = self._get_next_page_url(
+            db = db,
+            count_query = self.deliverable_query.COUNT_ASSIGNED_USERS,
+            count_params = (deliverable_id,),
+            base_path = "/research.deliverables/view/{}/assignees".format(deliverable_id),
+            limit = limit,
+            skip = skip
         )
 
         self.res_service_logger.info("Assignees retrieved successfully [{}]".format(request_id))
         return ResponseModel(
             server_status_code = status.HTTP_200_OK,
             request_id = request_id,
+            api_url = next_available_url,
             api_data = APIResponse(
                 api_status_code = 20000,
                 api_status_message = "Assignees retrieved successfully",
