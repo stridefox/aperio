@@ -22,8 +22,8 @@ BEGIN
         LIMIT 1;
 
     IF v_author_id IS NULL THEN
-        INSERT INTO Authors (first_name, last_name, profession, created_by)
-            VALUES (author_first_name, author_last_name, author_profession, @aperio_user_id);
+        INSERT INTO Authors (first_name, last_name, profession)
+            VALUES (author_first_name, author_last_name, author_profession);
         SET v_author_id = LAST_INSERT_ID();
     END IF;
 

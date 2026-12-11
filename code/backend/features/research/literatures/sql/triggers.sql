@@ -12,6 +12,7 @@ BEGIN
     IF (validate_profession(NEW.profession) = FALSE) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Invalid profession. Please provide a valid profession.';
     END IF;
+    SET NEW.profession = LOWER(TRIM(NEW.profession));
 END$$
 
 CREATE TRIGGER author_update_validate

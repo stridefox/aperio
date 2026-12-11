@@ -194,7 +194,7 @@ CREATE TABLE IF NOT EXISTS TaskAssignment (
 -- TODO: Create linking table for deliverables and literatures (?)
 CREATE TABLE IF NOT EXISTS Literature (
     doi VARCHAR(255) PRIMARY KEY, -- possibly create gen/spec to use ISBN as key in future
-    title VARCHAR(64),
+    title VARCHAR(64) NOT NULL,
     source TEXT,
     deliverable_id INT NOT NULL,
     FOREIGN KEY (deliverable_id)
@@ -208,16 +208,8 @@ CREATE TABLE IF NOT EXISTS Authors (
     last_name VARCHAR(64),
     profession VARCHAR(64),
     active_since INT,
-    reference TEXT,
-    created_by INT NOT NULL,
-    updated_by INT,
-    FOREIGN KEY (created_by)
-        REFERENCES Users(user_id)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
-    FOREIGN KEY (updated_by)
-        REFERENCES Users(user_id)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT check_active_year CHECK (active_since >= 1900) -- TODO: put upper year check in author insert trigger
+    reference TEXT
+   -- CONSTRAINT check_active_year CHECK (active_since >= 1900) 
 ) COMMENT = "Features: Research | Provides the author information for each literature.";
 
 CREATE TABLE IF NOT EXISTS Attribution (
@@ -235,6 +227,7 @@ CREATE TABLE IF NOT EXISTS Attribution (
 CREATE TABLE IF NOT EXISTS ExperimentDetails (
     experiment_id INT AUTO_INCREMENT,
     research_id INT NOT NULL,
+    deliverable_id INT NOT NULL,
     experiment_title VARCHAR(45),
     experiment_desc TEXT,
     experiment_method TEXT,
@@ -251,6 +244,9 @@ CREATE TABLE IF NOT EXISTS ExperimentDetails (
     FOREIGN KEY (research_id)
         REFERENCES Research(research_id)
         ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (deliverable_id) 
+        REFERENCES Deliverables(deliverable_id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,    
     PRIMARY KEY (experiment_id, research_id) -- AUTO_INCREMENT column must come first
 ) COMMENT = "Feature: Research | Provides information on experiment conducted
              for a research.";
