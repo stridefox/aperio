@@ -16,7 +16,7 @@ class RolesQuery:
         %s, 
         %s, 
         %s,
-        (SELECT user_id FROM Users WHERE username = %s)
+        %s
     )
     """
 
@@ -28,7 +28,7 @@ class RolesQuery:
     ) VALUES (
         %s, 
         %s,
-        (SELECT user_id FROM Users WHERE username = %s)
+        %s
     )
     """
 
@@ -37,9 +37,9 @@ class RolesQuery:
         WHERE role_id = %s
     """
 
-    GET_LAST_INSERTED_ROLE = """
+    GET_ROLE_BY_TITLE = """
     SELECT * FROM Roles 
-        WHERE role_id = LAST_INSERT_ID()
+        WHERE role_title = %s
     """
 
     GET_ROLE_BY_ID = """
@@ -58,8 +58,12 @@ class RolesQuery:
     """
 
     GET_ROLE_PERMISSIONS = """
-    SELECT p.* FROM Permissions p
-        JOIN RolesToPermissions rp ON rp.permission_id = p.permission_id
-        WHERE rp.role_id = %s
-        ORDER BY p.permission_id
+    SELECT * FROM Permissions 
+        WHERE permission_id IN (
+            SELECT permission_id FROM RolesToPermissions 
+                WHERE role_id = (
+                    SELECT role_id FROM Roles 
+                        WHERE role_title = %s
+                )
+        )
     """

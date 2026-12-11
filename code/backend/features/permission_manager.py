@@ -28,9 +28,9 @@ PERMISSION_MAPPER: dict[str, dict[str, int]] = {
         "/research/view/all": permissions.PERM_VIEW_RESEARCH,
         "/research/view/{research_id}": permissions.PERM_VIEW_RESEARCH,
         "/research/members/{research_id}": permissions.PERM_VIEW_RESEARCH,
-        "/research/deliverables/view/all": permissions.PERM_VIEW_RESEARCH,
-        "/research/deliverables/view/{deliverable_id}": permissions.PERM_VIEW_RESEARCH,
-        "/research/deliverables/assignees/{deliverable_id}": permissions.PERM_VIEW_RESEARCH,
+        "/research.deliverables/view/research/{research_id}": permissions.PERM_VIEW_RESEARCH,
+        "/research.deliverables/view/{deliverable_id}": permissions.PERM_VIEW_RESEARCH,
+        "/research.deliverables/view/{deliverable_id}/assignees": permissions.PERM_VIEW_RESEARCH,
     },
     "POST": {
         "/audit/pii-policies": permissions.PERM_MANAGE_PII_POLICIES,
@@ -38,15 +38,15 @@ PERMISSION_MAPPER: dict[str, dict[str, int]] = {
         "/roles/add": permissions.PERM_CREATE_ROLE,
         "/research/add": permissions.PERM_MANAGE_RESEARCH,
         "/research/members/add": permissions.PERM_MANAGE_RESEARCH,
-        "/research/deliverables/add": permissions.PERM_MANAGE_DELIVERABLES,
-        "/research/deliverables/assignees/add": permissions.PERM_MANAGE_DELIVERABLES,
+        "/research.deliverables/add": permissions.PERM_MANAGE_DELIVERABLES,
+        "/research.deliverables/assign": permissions.PERM_MANAGE_DELIVERABLES,
     },
     "PUT": {
         "/audit/pii-policies/{policy_id}": permissions.PERM_MANAGE_PII_POLICIES,
         "/users/update/password": permissions.PERM_UPDATE_USER_PASSWORD,
         "/users/suspend": permissions.PERM_SUSPEND_USER,
         "/research/update": permissions.PERM_MANAGE_RESEARCH,
-        "/research/deliverables/update": permissions.PERM_MANAGE_DELIVERABLES,
+        "/research.deliverables/update/{deliverable_id}": permissions.PERM_MANAGE_DELIVERABLES,
     },
     "DELETE": {
         "/audit/pii-policies/{policy_id}": permissions.PERM_MANAGE_PII_POLICIES,
@@ -54,7 +54,7 @@ PERMISSION_MAPPER: dict[str, dict[str, int]] = {
         "/roles/delete/{role_id}": permissions.PERM_DELETE_ROLE,
         "/research/remove/{research_id}": permissions.PERM_MANAGE_RESEARCH,
         "/research/members/remove/{research_id}/{user_id}": permissions.PERM_MANAGE_RESEARCH,
-        "/research/deliverables/remove/{deliverable_id}": permissions.PERM_MANAGE_DELIVERABLES,
-        "/research/deliverables/assignees/remove/{deliverable_id}/{user_id}": permissions.PERM_MANAGE_DELIVERABLES,
+        "/research.deliverables/delete/{deliverable_id}": permissions.PERM_MANAGE_DELIVERABLES,
+        "/research.deliverables/unassign": permissions.PERM_MANAGE_DELIVERABLES,
     }
 }

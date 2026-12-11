@@ -9,19 +9,19 @@ from fastapi import APIRouter, Depends, Request
 from typing import Annotated
 
 # Importing from local modules
-from features.audit.router import audit_router
+from core.exceptions import APIException
+from core.requesthelper import RequestIDGenerator 
+from core.security import JWTManager
+from database.researchinfo.connection import RelationalDatabaseConnection
 from features.auth.schema.input import UserInformation
 from features.auth.services import AuthService
 from features.permission_manager import PERMISSION_MAPPER
 from features.users.router import user_router
 from features.permissions.router import permissions_router
 from features.roles.router import roles_router
+from features.audit.router import audit_router
 from features.research.router import research_router
 from features.research.deliverables.router import deliverables_router
-from core.exceptions import APIException
-from core.requesthelper import RequestIDGenerator 
-from core.security import JWTManager
-from database.researchinfo.connection import RelationalDatabaseConnection
 
 # Creating instances of the managers and dependencies
 jwt_manager = JWTManager()

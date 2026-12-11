@@ -22,18 +22,17 @@ export const projects = {
     client.delete(`/research/members/remove/${encodeId(researchId)}/${encodeId(userId)}`).then(unwrap),
 }
 
+// Deliverables live under /research.deliverables; an update replaces every field
 export const deliverables = {
-  listFor: (researchId) =>
-    client.get('/research/deliverables/view/all', { params: { research_id: researchId } }).then((r) => unwrap(r).output),
-  create: (body) => client.post('/research/deliverables/add', body).then(unwrap),
-  update: (deliverableId, changes) => updateFields('/research/deliverables/update', 'deliverable_id', deliverableId, changes),
-  remove: (deliverableId) => client.delete(`/research/deliverables/remove/${encodeId(deliverableId)}`).then(unwrap),
-  listAssignees: (deliverableId) =>
-    client.get(`/research/deliverables/assignees/${encodeId(deliverableId)}`).then((r) => unwrap(r).output),
+  listFor: (researchId) => client.get(`/research.deliverables/view/research/${encodeId(researchId)}`).then(unwrap),
+  create: (body) => client.post('/research.deliverables/add', body).then(unwrap),
+  update: (deliverableId, body) => client.put(`/research.deliverables/update/${encodeId(deliverableId)}`, body).then(unwrap),
+  remove: (deliverableId) => client.delete(`/research.deliverables/delete/${encodeId(deliverableId)}`).then(unwrap),
+  listAssignees: (deliverableId) => client.get(`/research.deliverables/view/${encodeId(deliverableId)}/assignees`).then(unwrap),
   assign: (deliverableId, userId) =>
-    client.post('/research/deliverables/assignees/add', { deliverable_id: deliverableId, user_id: userId }).then(unwrap),
+    client.post('/research.deliverables/assign', { deliverable_id: deliverableId, user_id: userId }).then(unwrap),
   unassign: (deliverableId, userId) =>
-    client.delete(`/research/deliverables/assignees/remove/${encodeId(deliverableId)}/${encodeId(userId)}`).then(unwrap),
+    client.delete('/research.deliverables/unassign', { data: { deliverable_id: deliverableId, user_id: userId } }).then(unwrap),
 }
 
 // Stubs: the backend has no literature or experiment routes yet, so these paths are proposals

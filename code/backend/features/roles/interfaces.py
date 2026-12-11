@@ -10,6 +10,7 @@ from typing import Protocol, List, runtime_checkable
 
 # Importing from local modules 
 from core.response_model import ResponseModel
+from features.auth.schema.input import UserInformation
 from features.roles.schema.input import RolesInput
 from features.roles.schema.response import RolesResponse, RoleWithPermissionsResponse
 
@@ -24,21 +25,21 @@ class RolesInterface(Protocol):
     def add_new_role(
         self, 
         role_info: RolesInput, 
-        actor_username: str,
-        db: Connection, 
+        user_info: UserInformation,
+        db: Connection,
         request_id: str
-    ) -> ResponseModel[RoleWithPermissionsResponse]:
+    ) -> ResponseModel[RolesResponse]:
         """
         Adds a new role to the system. 
 
         Args:
             role_info (RolesInput): The role information to add.
-            actor_username (str): The username of the user adding the role.
+            user_info (UserInformation): The logged-in user adding the role.
             db (Connection): The database connection.
             request_id (str): The ID of the request.
 
         Returns:
-            ResponseModel[RoleWithPermissionsResponse]: The added role and its permissions.
+            ResponseModel[RolesResponse]: The added role and its permissions.
         """
         
     def get_all_roles(

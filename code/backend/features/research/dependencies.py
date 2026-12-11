@@ -15,10 +15,7 @@ db_conn = RelationalDatabaseConnection().db_connection
 def acting_db(request: Request, db: db_conn) -> Generator[Connection, None, None]:
     # request.state.user_info is set by validate_user_access, a router-level dependency that runs first
     with db.cursor() as cursor:
-        cursor.execute(
-            "SET @aperio_user_id = (SELECT user_id FROM Users WHERE username = %s)",
-            (request.state.user_info.username,)
-        )
+        cursor.execute("SET @aperio_user_id = %s", (request.state.user_info.user_id,))
     try:
         yield db
     finally:

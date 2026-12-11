@@ -75,7 +75,7 @@ class PermissionSettings(BaseSettings):
         PERM_MANAGE_PII_POLICIES (int): POST/PUT/DELETE /audit/pii-policies
         PERM_VIEW_RESEARCH (int): GET /research/... (projects, members, deliverables)
         PERM_MANAGE_RESEARCH (int): POST/PUT/DELETE /research/... (projects and members)
-        PERM_MANAGE_DELIVERABLES (int): POST/PUT/DELETE /research/deliverables/...
+        PERM_MANAGE_DELIVERABLES (int): POST/PUT/DELETE /research.deliverables/...
     """
     model_config = SettingsConfigDict(
         env_file=".env", 

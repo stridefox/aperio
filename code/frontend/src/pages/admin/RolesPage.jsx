@@ -76,7 +76,7 @@ export default function RolesPage({ page }) {
       </TableShell>
 
       {dialog?.kind === 'add' && (
-        <AddRoleDialog onClose={() => setDialog(null)} onDone={(created) => finish(`${created.role_title} was added.`)} />
+        <AddRoleDialog onClose={() => setDialog(null)} onDone={(created) => finish(`${created.role.role_title} was added.`)} />
       )}
       {dialog?.kind === 'details' && <RoleDetailsDialog role={dialog.role} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'delete' && (

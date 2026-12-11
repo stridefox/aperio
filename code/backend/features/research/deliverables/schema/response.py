@@ -1,60 +1,60 @@
-# features/research/deliverables/schema/response.py
-# Response schemas / Pydantic models for the 'deliverables' sub-feature.
-# Status: placeholder - not implemented yet.
+"""
+/features/research/deliverables/schema/response.py
 
-from pydantic import BaseModel
-from features.users.schema.response import UserResponse
+Implements the response model for the deliverables feature.
+"""
+
+# Importing the necessary modules
 from datetime import datetime
+from pydantic import BaseModel, PositiveInt
+from typing import Optional
 
-class DeliverableResponse(BaseModel):
+class DeliverablesResponse(BaseModel):
     """
-   Deliverable details.
+    Deliverable details.
 
-   Args:
-        deliverable_id INT PRIMARY KEY AUTO_INCREMENT,
-        original_due TIMESTAMP NOT NULL,
-        started_on TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        completion_date TIMESTAMP,
-        title VARCHAR(64) NOT NULL,
-        deliverable_desc TEXT,
-        completion_status enum(
-            "Complete",
-            "In-progress",
-            "Not started", 
-            "Abandoned"
-        ) NOT NULL,
-        notes TEXT,
-        research_id INT NOT NULL,
-        updated_by INT,
-        updated_at TIMESTAMP
+    Args:
+        deliverable_id (PositiveInt): Provides the ID of the deliverable.
+        original_due (datetime): Provides the due date of the deliverable.
+        started_on (datetime): Provides the starting date of the deliverable.
+        completion_date (datetime): Provides the completion date of the deliverable.
+        title (str): Provides the title of the deliverable.
+        deliverable_desc (Optional[str]): Provides the description of the deliverable.
+        completion_status (str): Provides the completion status of the deliverable. 
+                                 field_validator checks if it conforms to the categories.
+        notes (Optional[str]): Provides the notes of the deliverable, to be marked for the team.
+        created_by (int): Provides the ID of the user that defined the deliverable.
+        created_at (datetime): Provides the creation timestamp of the deliverable.
+        updated_by (int): Provides the ID of the last user to update.
+        updated_at (datetime): Provides the timestamp in which the updation occured. 
     """
-    deliverable_id: int
-    research_id: int
+    deliverable_id: PositiveInt
+    research_id: PositiveInt
     original_due: datetime
-    started_on: datetime | None
-    completion_date: datetime | None
+    started_on: datetime
+    completion_date: Optional[datetime] = None
     completion_status: str
     title: str 
-    deliverable_desc: str | None
-    updated_by: int | None
-    updated_at: datetime | None
-    notes: str | None
+    deliverable_desc: Optional[str] = None
+    notes: Optional[str] = None
+    created_at: datetime
+    created_by: int
+    updated_by: Optional[int] = None
+    updated_at: Optional[datetime] = None
 
-class DeliverableResponseList(BaseModel):
+class ResearchUserResponse(BaseModel):
     """
-    List deliverables.
+    Provides information about a user involved in the deliverable
 
-    Args:
-     output (list[DeliverableResponse]): list users with builtin response  
+    Attributes:
+        user_id (int): Provides the ID of the user. 
+        username (str): Provides the username of the user.
+        first_name (str): Provides the first name of the user.
+        last_name (str): Provides the last name of the user.
+        user_type (str): Provides the user type of the user.
     """
-    output: list[DeliverableResponse]  
-    
-class DUserList(BaseModel):
-    """
-    List users.
-
-    Args:
-     output (list[UserResponse]): list users with builtin response  
-    """
-    output: list[UserResponse]  
-
+    user_id: int 
+    username: str
+    first_name: str
+    last_name: str
+    user_type: str

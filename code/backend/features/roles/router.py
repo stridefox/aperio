@@ -36,7 +36,7 @@ req_id = RequestIDGenerator().request_id
 @roles_router.post(
     path = "/add", 
     status_code = status.HTTP_201_CREATED,
-    response_model = ResponseModel[RoleWithPermissionsResponse]
+    response_model = ResponseModel[RolesResponse]
 )
 def add_new_role(
     request: Request,
@@ -55,7 +55,7 @@ def add_new_role(
     Returns:
         ResponseModel[RoleWithPermissionsResponse]: The response model containing the added role and its permissions
     """
-    return roles_service.add_new_role(role_info, request.state.user_info.username, db, request_id)
+    return roles_service.add_new_role(role_info, request.state.user_info, db, request_id)
 
 @roles_router.get(
     path = "/view/all", 

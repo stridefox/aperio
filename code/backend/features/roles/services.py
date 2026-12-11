@@ -13,6 +13,7 @@ from core.exceptions import APIException
 from core.logging import Logger
 from core.response_model import ResponseModel, APIResponse
 from database.query_executor import QueryExecutor
+from features.auth.schema.input import UserInformation
 from features.roles.schema.input import RolesInput
 from features.roles.schema.response import RolesResponse, RoleWithPermissionsResponse
 from features.roles.query import RolesQuery
@@ -30,42 +31,112 @@ class RolesService:
     def purpose(self) -> str:
         return "This service implements the business logic for the roles feature"
 
-    def _role_permissions(self, role_id: int, db: Connection) -> list[PermissionsResponse]:
+    def _role_permissions(self, role_title: str, db: Connection) -> list[PermissionsResponse]:
         rows = self.queryagent.execute_query(
             db_connection = db,
             query = self.roles_query.GET_ROLE_PERMISSIONS,
-            params = (role_id,),
+            params = (role_title,),
             return_single = False
         )
         return [PermissionsResponse(**row) for row in (rows or [])]
 
-    def add_new_role(
+    def _assign_role_permissions(
         self,
+        role_query: dict,
+        permissions_list: list[int],
+        user_info: UserInformation,
+        db: Connection,
+        request_id: str,
+    ):
+        """
+        Helper method to map permissions to a newly created role, retrieve the
+        associated permissions, and return the formatted ResponseModel.
+        """
+        role_id = role_query.get("role_id")
+        role_title = role_query.get("role_title")
+
+        # Preparing the queries and parameter tuples for the role-to-permission mappings
+        queries = [self.roles_query.INSERT_ROLE_TO_PERM] * len(permissions_list)
+        params = [(role_id, permission, user_info.user_id) for permission in permissions_list]
+
+        # Executing the role-to-permission mapping inserts
+        self.queryagent.execute_multiple_queries(
+            db_connection = db,
+            queries = queries,
+            params = params
+        )
+
+        self.roles_service_logger.info(
+            "Role to permission mapping created for role: {} [{}]".format(role_title, request_id)
+        )
+
+        # Querying to get the permissions associated with the role
+        permissions_query = self.queryagent.execute_query(
+            db_connection = db,
+            query = self.roles_query.GET_ROLE_PERMISSIONS,
+            params = (role_title,),
+            return_single = False
+        )
+
+        # Serializing the data
+        permissions = [PermissionsResponse(**permission) for permission in (permissions_query or [])]
+        role = RolesResponse(**role_query)
+        role_to_permissions = {
+            "role": role,
+            "permissions": permissions
+        }
+
+        # Returning the result
+        return ResponseModel(
+            server_status_code = status.HTTP_201_CREATED,
+            request_id = request_id,
+            api_data = APIResponse(
+                api_status_code = 20100,
+                api_status_message = "Role created successfully",
+                data = role_to_permissions
+            )
+        ).to_json_response()
+
+    def add_new_role(
+        self, 
         role_info: RolesInput,
-        actor_username: str,
+        user_info: UserInformation,
         db: Connection,
         request_id: str
     ):
         self.roles_service_logger.info("Adding a new role [{}]".format(request_id))
 
-        permission_ids = list(dict.fromkeys(role_info.permissions))
-
-        # The role and its permissions are saved together or not at all
+        # The role and its permission mappings are saved together or not at all
         db.begin()
         try:
+            # Executing the query to insert the role
             self.queryagent.execute_query(
-                db_connection = db,
-                query = self.roles_query.INSERT_ROLE,
-                params = (role_info.role_title, role_info.role_description, role_info.is_critical, actor_username)
+                db_connection = db, 
+                query = self.roles_query.INSERT_ROLE, 
+                params = (role_info.role_title, role_info.role_description, role_info.is_critical, user_info.user_id)
+            ) 
+
+            # Getting the inserted role data 
+            role_query = self.queryagent.execute_query(
+                db_connection = db, 
+                query = self.roles_query.GET_ROLE_BY_TITLE, 
+                params = (role_info.role_title,)
             )
-            role = self.queryagent.execute_query(
-                db_connection = db,
-                query = self.roles_query.GET_LAST_INSERTED_ROLE
-            )
-            self.queryagent.execute_multiple_queries(
-                db_connection = db,
-                queries = [self.roles_query.INSERT_ROLE_TO_PERM] * len(permission_ids),
-                params = [(role["role_id"], permission_id, actor_username) for permission_id in permission_ids]
+
+            if not role_query:
+                self.roles_service_logger.error("Failed to create role [{}]".format(request_id))
+                raise APIException(
+                    request_id = request_id,
+                    api_status_code = 40000,
+                    api_status_message = "Unable to create role at this time."
+                )
+
+            response = self._assign_role_permissions(
+                role_query = role_query,
+                permissions_list = role_info.permissions,
+                user_info = user_info,
+                db = db,
+                request_id = request_id
             )
             db.commit()
         except Exception as e:
@@ -75,15 +146,9 @@ class RolesService:
             raise
 
         self.roles_service_logger.info("Role added successfully [{}]".format(request_id))
-        return ResponseModel(
-            server_status_code = status.HTTP_201_CREATED,
-            request_id = request_id,
-            api_data = APIResponse(
-                api_status_code = 20100,
-                api_status_message = "Role created successfully",
-                data = RoleWithPermissionsResponse(**role, permissions = self._role_permissions(role["role_id"], db))
-            )
-        ).to_json_response()
+        return response
+
+            
 
     def _check_next_available_url(
         self,
@@ -150,7 +215,7 @@ class RolesService:
             api_data = APIResponse(
                 api_status_code = 20000,
                 api_status_message = "Role retrieved successfully",
-                data = RoleWithPermissionsResponse(**role, permissions = self._role_permissions(role_id, db))
+                data = RoleWithPermissionsResponse(**role, permissions = self._role_permissions(role["role_title"], db))
             )
         ).to_json_response()
 
