@@ -9,7 +9,6 @@ import Logo from '../components/Logo'
 const SESSION_END_MESSAGES = {
   [SessionEndReason.EXPIRED]: 'Your session expired. Please log in again.',
   [SessionEndReason.INVALID]: 'You were signed out. Please log in again.',
-  [SessionEndReason.SUSPENDED]: 'Your account was suspended or removed. Contact an administrator.',
 }
 
 function loginErrorMessage(error) {

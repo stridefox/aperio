@@ -34,8 +34,3 @@ class TokenExpired(APIException):
     """
     api_status_code = 40102
     api_status_message = "Authentication token has expired"
-
-
-class AccountSuspended(APIException):
-    api_status_code = 40103
-    api_status_message = "This account is suspended or no longer exists"

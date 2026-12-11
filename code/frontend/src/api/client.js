@@ -6,7 +6,6 @@ export const ApiCode = {
   INVALID_CREDENTIALS: 40100, // also "not authenticated" when no token was sent
   INVALID_TOKEN: 40101, // bad signature, malformed, or logged out
   TOKEN_EXPIRED: 40102,
-  ACCOUNT_SUSPENDED: 40103, // suspended or deleted while logged in
   ACCOUNT_INACTIVE: 40300,
 }
 

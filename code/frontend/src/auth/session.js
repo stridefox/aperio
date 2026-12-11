@@ -9,8 +9,6 @@ function reasonFor(error) {
   switch (getErrorCode(error)) {
     case ApiCode.TOKEN_EXPIRED:
       return SessionEndReason.EXPIRED
-    case ApiCode.ACCOUNT_SUSPENDED:
-      return SessionEndReason.SUSPENDED
     default:
       return SessionEndReason.INVALID
   }
