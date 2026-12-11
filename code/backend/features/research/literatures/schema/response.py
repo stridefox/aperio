@@ -14,6 +14,21 @@ class LiteratureResponse(BaseModel):
         title (str): title 
         source (str): source
         deliverable_id (int): most recent relevant deliverable
+    """
+    doi: Annotated[str, Field(min_length=1,max_length=255)]
+    title: Annotated[str, Field(min_length=1,max_length=64)] 
+    source: Optional[str] = None
+    deliverable_id: PositiveInt
+  
+class WorkResponse(BaseModel):
+    """
+   Respond with literature + attribution info
+    
+    Args:
+        doi: (str): serving as pkey
+        title (str): title 
+        source (str): source
+        deliverable_id (int): most recent relevant deliverable
         authors (list[str]): pulled via joins to attribution to authors, last_name attribute
    
     """
@@ -22,7 +37,6 @@ class LiteratureResponse(BaseModel):
     source: Optional[str] = None
     authors: list[str]
     deliverable_id: PositiveInt
-  
 
 class AuthorResponse(BaseModel):
     """
