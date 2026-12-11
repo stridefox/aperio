@@ -15,6 +15,49 @@ class LiteratureQuery:
     WHERE Attribution.literature_id = %s
     """
 
+    GETWORKINFOBYAUTHOR = """
+    SELECT
+        Literature.doi,
+        Literature.title,
+        Literature.source, 
+        GROUP_CONCAT(CONCAT(Authors.last_name, ", ", Authors.first_name)) as authors,
+        Literature.deliverable_id AS latest_relevant_deliverable
+    FROM Literature 
+    JOIN Attribution ON Attribution.literature_id = Literature.literature_id
+    JOIN Authors ON Attribution.author_id = Attribution.author_id
+    WHERE Authors.last_name = %s AND Authors.first_name = %s
+    """
+
+    GETWORKINFOBYPROJ= """
+    SELECT
+        Literature.doi,
+        Literature.title,
+        Literature.source, 
+        GROUP_CONCAT(CONCAT(Authors.last_name, ", ", Authors.first_name)) as authors,
+        Literature.deliverable_id AS latest_relevant_deliverable
+    FROM Literature 
+    JOIN Attribution ON Attribution.literature_id = Literature.literature_id
+    JOIN Authors ON Attribution.author_id = Attribution.author_id
+    JOIN Deliverables ON Literature.deliverable_id = Deliverables.deliverable_id
+    WHERE Deliverables.research_id = %s 
+
+    """
+
+    GETWORKINFOBYDELIVERABLE= """
+    SELECT
+        Literature.doi,
+        Literature.title,
+        Literature.source, 
+        GROUP_CONCAT(CONCAT(Authors.last_name, ", ", Authors.first_name)) as authors,
+        Literature.deliverable_id AS latest_relevant_deliverable
+    FROM Literature 
+    JOIN Attribution ON Attribution.literature_id = Literature.literature_id
+    JOIN Authors ON Attribution.author_id = Attribution.author_id
+    JOIN Deliverables ON Literature.deliverable_id = Deliverables.deliverable_id
+    WHERE Deliverables.research_id = %s 
+
+    """
+
     CREATELITENTRY = """
     INSERT INTO Literature
             (doi,
@@ -34,6 +77,10 @@ class LiteratureQuery:
     WHERE literature_id = %s; 
     """
 
+    GETLITENTRY = """
+    SELECT * FROM Literature WHERE literature_id = %s;
+    """
+
     DELETELITENTRY = """
         DELETE FROM Literature
         WHERE literature_id = %s;
@@ -42,11 +89,11 @@ class LiteratureQuery:
     EDITAUTHORENTRY = """
     UPDATE Authors
     SET 
-    first_name = %s,
-    last_name = %s,
-    profession = %s,
-    active_since = %s,
-    reference = %s
+        first_name = %s,
+        last_name = %s,
+        profession = %s,
+        active_since = %s,
+        reference = %s
     WHERE author_id = %s; 
     """
 
@@ -58,21 +105,10 @@ class LiteratureQuery:
     SELECT * FROM Attribution WHERE author_id = %s;
     """
 
-    LISTLITBYPROJECT = """
-    SELECT Literature.*
-    FROM Literature JOIN Deliverables ON Literature.deliverable_id = Deliverables.deliverable_id
-    WHERE Deliverables.research_id = %s;
+    AUTHOREXISTS = """
+    SELECT * FROM Authors WHERE author_id = %s;
     """
 
-    LISTLITBYDELIVERABLE = """
-    SELECT Literature.*
-    FROM Literature JOIN Deliverables ON Literature.deliverable_id = Deliverables.deliverable_id
-    WHERE Deliverables.deliverable_id = %s;
-    """
-    
-    LISTLITBYAUTHORACROSSDB = """
-    SELECT Literature.*
-    FROM Literature JOIN Attribution ON Literature.literature_id = Attribution.literature_id
-    WHERE Attribution.author_id = %s;
-    """
-
+    AUTHORBYNAME = """
+        SELECT * FROM Authors WHERE first_name = %s AND last_name=%s;
+        """
