@@ -23,6 +23,7 @@ class ResearchService(ResearchInterface):
     @property
     def purpose(self) -> str:
         return "Manages overarching research projects."
+    
     def _confirm_existence_and_retrieve(self, project_id: int, request_id: str, db: Connection):
                 query = self.queryagent.execute_query(
                 db_connection = db,
@@ -96,7 +97,7 @@ class ResearchService(ResearchInterface):
         if column_name not in RESEARCHPROJ_COLTYPES:
             raise InvalidInput("Column of that name not found")
         
-        self._confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
+        _confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
         interim_query = self.res_query.UPDATEPROJ.format(column_name = column_name)
         query = self.queryagent.execute_query(
             db_connection  = db,
@@ -135,7 +136,7 @@ class ResearchService(ResearchInterface):
         """
         self.res_service_logger.info("Calling for read of project [{}]".format(project_id))
                 
-        query = self._confirm_existence_and_retrieve
+        query = _confirm_existence_and_retrieve(self, )
     
         if query:
             self.res_service_logger.info("GET /research/retrieve [{}] - Project retrieved successfully for Project: {}".format(request_id, project_id))
@@ -160,7 +161,7 @@ class ResearchService(ResearchInterface):
             project_id (int): The unique identifier of the research project to delete.
         """
         self.res_service_logger.info("Calling for delete of project [{}]".format(project_id))
-        self._confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
+        _confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
         self.queryagent.execute_query(
             db_connection =db,
             query = self.res_query.DELPROJ,
@@ -201,7 +202,7 @@ class ResearchService(ResearchInterface):
         """
         self.res_service_logger.info("Calling for assignment of User [{}] to Project [{}]".format(user_id, project_id))
         # conf. proj. exists
-        self._confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
+        _confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
         #conf. user exists
         query = self.queryagent.execute_query(
                         db_connection = db,
@@ -213,10 +214,10 @@ class ResearchService(ResearchInterface):
         # conf. assignment not alr. made    
         query = self.queryagent.execute_query(
                         db_connection = db,
-                        query = self.res_query.USEREXIST,
-                        params=(user_id,)
+                        query = self.res_query.SHOWASSIGNEDUSERS,
+                        params=(project_id,)
                         ) 
-        if query:
+        if (user_id in query):
             raise APIException("Assignment already exists.")
         else:    
             query = self.queryagent.execute_query(
@@ -247,13 +248,16 @@ class ResearchService(ResearchInterface):
         """
         self.res_service_logger.info("Calling for removal of User [{}] to Project [{}]".format(user_id, project_id))
         # conf. proj. exists
-        self._confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
+        _confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
         #conf. user exists in TaskAssignment 
+        # conf. assignment not alr. made    
         query = self.queryagent.execute_query(
-            db_connection = db,
-            query = self.res_query.USEREXIST,
-            params=(user_id,)
-            ) 
+                                db_connection = db,
+                                query = self.res_query.SHOWASSIGNEDUSERS,
+                                params=(project_id,)
+                                ) 
+        if not (user_id in query):
+                    raise APIException("Assignment does not exists.")
         if query:
             query = self.queryagent.execute_query(
                 db_connection = db,
@@ -283,7 +287,7 @@ class ResearchService(ResearchInterface):
         """
         self.res_service_logger.info("Calling for read of Users associated with Project [{}]".format(project_id))
         # conf. proj. exists
-        self._confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
+        _confirm_existence_and_retrieve(self, project_id=project_id,request_id=request_id, db=db)
         query = self.queryagent.execute_query(
                         db_connection = db,
                         query = self.res_query.SHOWASSIGNEDUSERS,
@@ -294,7 +298,7 @@ class ResearchService(ResearchInterface):
                         request_id = request_id,
                         api_data = APIResponse(
                             api_status_code = 20000,
-                            api_status_message = "Assignment removed successfully", 
+                            api_status_message = "People retrieved", 
                             data = ProjectPPL(**query)
                         )
         ).to_json_response()                 

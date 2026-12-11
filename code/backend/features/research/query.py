@@ -52,12 +52,12 @@ class ResearchQuery:
     SHOWASSIGNEDUSERS = """
     SELECT * 
     FROM Users 
-        JOIN UserToResearch ON User.user_id = UserToResearch.user_id
+        JOIN UserToResearch ON Users.user_id = UserToResearch.user_id
         JOIN Research ON UserToResearch.research_id = Research.research_id
     WHERE Research.research_id = %s
     """
 
     USEREXIST = """
-    SELECT * FROM User
+    SELECT * FROM Users
     WHERE user_id = %s;
     """

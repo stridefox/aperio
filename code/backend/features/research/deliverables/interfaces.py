@@ -19,7 +19,7 @@ class DeliverableInterface(Protocol):
         """
         ...
 
-    def create_deliverable(self, db: Connection, research_id: int, deliverable_data: dict) -> ResponseModel[DeliverableResponse]:
+    def create_deliverable(self, db: Connection, research_id: int, request_id: str, deliverable_data: dict) -> ResponseModel[DeliverableResponse]:
         """
         Validates input and creates a new deliverable entry in the database.
 
@@ -28,7 +28,7 @@ class DeliverableInterface(Protocol):
             deliverable_data(dict): cols to values
         """
 
-    def update_deliverable(self, db: Connection, deliverable_id: int, column_name: str, new_value: Any) -> ResponseModel:
+    def update_deliverable(self, db: Connection, deliverable_id: int, request_id: str, column_name: str, new_value: Any) -> ResponseModel:
         """
         Validates input and updates a deliverable entry in the database.
 
@@ -39,7 +39,7 @@ class DeliverableInterface(Protocol):
             new_value (Any): New value   
         """
 
-    def delete_deliverable(self, db: Connection, deliverable_id: int) -> ResponseModel:
+    def delete_deliverable(self, db: Connection, deliverable_id: int, request_id: str) -> ResponseModel:
         """
         Deletes deliverable by id.
     
@@ -48,7 +48,7 @@ class DeliverableInterface(Protocol):
             deliverable_id (int): deliverable id    
         """
 
-    def get_deliverable(self, db: Connection, deliverable_id: int) -> ResponseModel[DeliverableResponse]:
+    def get_deliverable(self, db: Connection, deliverable_id: int, request_id: str) -> ResponseModel[DeliverableResponse]:
         """
         Return deliverable details.
 
@@ -58,7 +58,7 @@ class DeliverableInterface(Protocol):
         """
 
 
-    def assign_task(self, db: Connection, deliverable_id: int, user_id: int) -> ResponseModel:
+    def assign_task(self, db: Connection, deliverable_id: int, user_id: int, request_id: str) -> ResponseModel:
         """
         Assign a deliverable to a user.
 
@@ -68,7 +68,7 @@ class DeliverableInterface(Protocol):
             user_id (int): user id
         """
 
-    def deassign_task(self, db: Connection, deliverable_id: int, user_id: int) -> ResponseModel:
+    def deassign_task(self, db: Connection, deliverable_id: int, user_id: int, request_id: str) -> ResponseModel:
         """
         Remove the assignment of a deliverable from a user.
         
@@ -77,7 +77,7 @@ class DeliverableInterface(Protocol):
             deliverable_id (int): deliverable id
         """
 
-    def list_deliverables(self, db: Connection, research_id: int) -> ResponseModel[DeliverableResponseList]:
+    def list_deliverables(self, db: Connection, research_id: int, request_id: str) -> ResponseModel[DeliverableResponseList]:
             """
             List a project's deliverables.
             
@@ -88,7 +88,7 @@ class DeliverableInterface(Protocol):
             """
 
 
-    def list_assignees(self, db: Connection, deliverable_id: int) -> ResponseModel[DUserList]:
+    def list_assignees(self, db: Connection, deliverable_id: int, request_id: str) -> ResponseModel[DUserList]:
             """
             List a deliverable's assignees.
 
@@ -98,7 +98,7 @@ class DeliverableInterface(Protocol):
             """
 
 
-    def deassign_task(self, db: Connection, deliverable_id: int, user_id: int) -> ResponseModel:
+    def deassign_task(self, db: Connection, deliverable_id: int, user_id: int, request_id: str) -> ResponseModel:
             """
             Remove the assignment of a deliverable from a user.
             

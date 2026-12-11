@@ -62,8 +62,9 @@ class  UpdateResearchProject (BaseModel):
         new_value (Any): the new value of the field
     """
     research_id: int
-    new_value: Any
     column_name: str
+    new_value: Any
+
 
     @field_validator("column_name")
     @classmethod

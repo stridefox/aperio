@@ -7,7 +7,7 @@ from pymysql.connections import Connection
 from typing import Protocol, runtime_checkable, Any
 from datetime import datetime
 from core.response_model import ResponseModel
-from features.research.schema.response import ResearchActResponse
+from features.research.schema.response import ResearchActResponse, ProjectPPL
 
 
 @runtime_checkable
