@@ -117,10 +117,58 @@ class ExperimentInterface(Protocol):
             project_id (int): The identifier of the relevant project.   
         """
 
+    def create_experiment_results(
+            self, 
+            db: Connection, 
+            request_id: str,  
+            exp_result_info: ExperimentResultsInput
+        ) -> ResponseModel[ExperimentResultsResponse]:
+        """
+        Add a new result.
+        
+        Args:
+            db (Connection): The database connection object.
+            request_id (int): The ID of the request made. 
+            exp_result_info (List[ExperimentResultsInput]): Entries.
+        """
+
+    def edit_experiment_result(
+            self, 
+            db: Connection,
+            request_id: str,   
+            experiment_id: int,
+            exp_result_info: ExperimentResultsInput,
+            where: str
+        ) -> ResponseModel:
+        """
+        Edit experiment-specific results where where_clause = true.
+
+        Args:
+            db (Connection): The database connection object.
+            request_id (int): The ID of the request made. 
+            experiment_id (int): The ID of the experiment the data is from.
+            exp_result_info (List[ExperimentResultsInput]): Entries.
+            where (str): the filter query.
+        """
+
+    def delete_experiment_result(
+            self, 
+            db: Connection, 
+            request_id: str,  
+            experiment_id: int,
+            where: str
+        ) -> ResponseModel:
+        """
+        Deletes entries where where_clause = true.
+
+        Args:
+            db (Connection): The database connection object.
+            request_id (int): The ID of the request made. 
+            experiment_id (int): The ID of the experiment the data is from.
+            where (str): the filter query.
+        """ 
 
     ########################
-
-
     def import_experiment_results(
             self, 
             db: Connection, 
@@ -135,45 +183,7 @@ class ExperimentInterface(Protocol):
                     request_id (int): The ID of the request made.   
         """
 
-    def create_experiment_results(
-            self, 
-            db: Connection, 
-            experiment_id: int, 
-            exp_result_info: List[ExperimentResultsInput]
-        ) -> ResponseModel:
-        """
-        Add a new result.
-        
-        Args:
-            db (Connection): The database connection object.
-            request_id (int): The ID of the request made. 
-        """
-
-    def edit_experiment_result(
-            self, 
-            db: Connection, 
-            exp_result_info: ExperimentResultsInput
-        ) -> ResponseModel[ExperimentResultsResponse]:
-        """
-        Edit experiment-specific results where where_clause = true.
-
-         Args:
-                   db (Connection): The database connection object.
-                    request_id (int): The ID of the request made. :
-        """
-
-    def delete_experiment_result(
-            self, 
-            db: Connection, 
-            experiment_id: int
-        ) -> ResponseModel[ExperimentResultsResponse]:
-        """
-        Deletes entries where where_clause = true.
-
-         Args:
-                   db (Connection): The database connection object.
-                    request_id (int): The ID of the request made. 
-        """ 
+    
 
     def query_result_data(self, db: Connection, experiment_id: int, query: str, skip: int = 0, limit: int = 15) -> ResponseModel[List[ExperimentQueryResponse]]:
         """

@@ -15,7 +15,7 @@ from database.researchinfo.connection import RelationalDatabaseConnection
 from features.research.experiments.interfaces import ExperimentInterface
 from features.research.experiments.services import ExperimentService
 from features.research.experiments.schema.input import ExperimentResultsInput, ExperimentInput
-from features.research.experiments.schema.response import ExperimentResponse, ExperimentQueryResponse
+from features.research.experiments.schema.response import ExperimentResponse, ExperimentResultsResponse, ExperimentQueryResponse
 
 # Creating a router
 experiment_router = APIRouter(prefix = "/research.experiments", tags = ["experiment"])
@@ -115,3 +115,78 @@ def delete_experimentdetails(
     request_id: req_id
 ):
     return experiment_service.delete_experimentdetails(db, request_id, experiment_id)
+
+@experiment_router.post(
+    path = "/add", 
+    status_code = status.HTTP_201_CREATED, 
+    response_model = ResponseModel[ExperimentResultsResponse]
+)
+def create_experiment_results(
+    self, 
+    db: db_conn, 
+    request_id: str,  
+    exp_result_info: ExperimentResultsInput
+):
+    """
+    Add a new result.
+    
+    Args:
+        db (db_conn): The database connection object.
+        request_id (int): The ID of the request made. 
+        exp_result_info (ExperimentResultsInput): Entry.
+    """
+
+    return experiment_service.create_experiment_results(db, request_id, exp_result_info)
+
+@experiment_router.put(
+    path = "/update/{experiment_id}",
+    status_code = status.HTTP_200_OK,
+    response_model = ResponseModel
+)
+def edit_experiment_result(
+        self, 
+        db: db_conn,
+        request_id: str, 
+        experiment_id: int,  
+        exp_result_info: ExperimentResultsInput,
+        where: str
+    ) -> ResponseModel:
+    """
+    Edit experiment-specific results where where_clause = true.
+
+    Args:
+        db (db_conn): The database connection object.
+        request_id (int): The ID of the request made. 
+        experiment_id (int): The ID of the experiment the data is from.
+        exp_result_info (List[ExperimentResultsInput]): Entries.
+        where (str): the filter query.
+    """
+    return experiment_service.edit_experiment_result(db, request_id, experiment_id, exp_result_info, where)
+
+@experiment_router.delete(
+    path = "/delete/{experiment_id}",
+    status_code = status.HTTP_200_OK,
+    response_model = ResponseModel
+)
+def delete_experiment_result( 
+        db: db_conn, 
+        request_id: str,  
+        experiment_id: int,
+        where: str
+    ) -> ResponseModel:
+    """
+    Deletes entries where where_clause = true.
+
+    Args:
+        db (db_conn): The database connection object.
+        request_id (int): The ID of the request made. 
+        experiment_id (int): The ID of the experiment the data is from.
+        where (str): the filter query.
+    """ 
+    return experiment_service.delete_experiment_result(db, request_id, experiment_id, where)
+
+
+
+
+
+

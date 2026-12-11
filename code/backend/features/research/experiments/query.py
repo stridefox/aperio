@@ -70,9 +70,6 @@ class ExperimentQuery:
     Where Deliverables.deliverable_id = %s
     """
 
-
-
-
     ADD_RESULT_ENTRY = """
     INSERT INTO ExperimentResults (experiment_id,
     research_idL,
@@ -80,6 +77,11 @@ class ExperimentQuery:
     metric,
     result_desc)
     VALUES (%s, %s, %s, %s, %s)
+    """
+
+    GET_NEWEST_RESULT = """
+    SELECT * FROM ExperimentResults
+    WHERE experiment_id = LAST_INSERT_ID()
     """
 
     EDIT_RESULT_ENTRY = """
@@ -97,7 +99,7 @@ class ExperimentQuery:
     WHERE experiment_id = %s AND `{query}`
     """
 
-    USER_WHERE_QUERY = """
+    INPUT_WHERE_QUERY = """
     SELECT * FROM ExperimentResults 
     WHERE experiment_id = %s AND `{query}`
     """
