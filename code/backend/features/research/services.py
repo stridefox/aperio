@@ -12,7 +12,7 @@ from features.research.exceptions import NotFound, InvalidInput
 from features.research.schema.input import ResearchProject, UserToProject
 from features.research.schema.response import ResearchActResponse
 from features.users.schema.response import UserResponse
-
+from typing import List
 
 class ResearchService(ResearchInterface):
     queryagent = QueryExecutor()
@@ -283,7 +283,7 @@ class ResearchService(ResearchInterface):
                     )
                 ).to_json_response()        
 
-    def list_user(self, db: Connection, project_id: int, request_id: str) -> ResponseModel[List[UserResponse]]:
+    def list_user(self, db: Connection, project_id: int, request_id: str, skip: int = 0, limit: int = 15) -> ResponseModel[List[UserResponse]]:
         """
         List team of a project.
 
@@ -298,7 +298,7 @@ class ResearchService(ResearchInterface):
         query = self.queryagent.execute_query(
             db_connection = db,
             query = self.res_query.GET_PROJ,
-            params = (map.project_id,)
+            params = (map.project_id, skip, limit,)
             )
 
         if not query:

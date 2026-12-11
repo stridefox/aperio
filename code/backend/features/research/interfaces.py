@@ -82,7 +82,7 @@ class ResearchInterface(Protocol):
             map (UserToProject): mapping details.
         """
 
-    def list_user(self, db: Connection, project_id: int, request_id: str) -> ResponseModel[List[UserResponse]]:
+    def list_user(self, db: Connection, project_id: int, request_id: str, skip: int = 0, limit: int = 15) -> ResponseModel[List[UserResponse]]:
         """
         List team of a project.
 
