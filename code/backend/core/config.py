@@ -76,6 +76,7 @@ class PermissionSettings(BaseSettings):
         PERM_MANAGE_RESEARCH (int): POST/PUT/DELETE /research/... (projects and members)
         PERM_MANAGE_DELIVERABLES (int): POST/PUT/DELETE /research.deliverables/...
         PERM_MANAGE_LITERATURE (int): POST/PUT/DELETE /research/literature/..., /research/authors/..., /research/attribution/...
+        PERM_MANAGE_EXPERIMENTS (int): POST/PUT/DELETE /research.experiments/...
     """
     model_config = SettingsConfigDict(
         env_file=".env", 
@@ -107,3 +108,4 @@ class PermissionSettings(BaseSettings):
     PERM_MANAGE_RESEARCH: int = Field(gt = 0)
     PERM_MANAGE_DELIVERABLES: int = Field(gt = 0)
     PERM_MANAGE_LITERATURE: int = Field(gt = 0)
+    PERM_MANAGE_EXPERIMENTS: int = Field(gt = 0)

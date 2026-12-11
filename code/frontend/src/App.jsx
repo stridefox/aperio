@@ -12,6 +12,7 @@ import RolesPage from './pages/admin/RolesPage'
 import UsersPage from './pages/admin/UsersPage'
 import AuditLogPage from './pages/audit/AuditLogPage'
 import DeliverablesPage from './pages/research/DeliverablesPage'
+import ExperimentsPage from './pages/research/ExperimentsPage'
 import LiteraturesPage from './pages/research/LiteraturesPage'
 import ProjectsPage from './pages/research/ProjectsPage'
 
@@ -19,6 +20,7 @@ const PAGE_COMPONENTS = {
   '/research/projects': ProjectsPage,
   '/research/deliverables': DeliverablesPage,
   '/research/literatures': LiteraturesPage,
+  '/research/experiments': ExperimentsPage,
   '/admin/users': UsersPage,
   '/admin/roles': RolesPage,
   '/admin/permissions': PermissionsPage,

@@ -36,6 +36,10 @@ PERMISSION_MAPPER: dict[str, dict[str, int]] = {
         "/research/literature/view/deliverable/{deliverable_id}": permissions.PERM_VIEW_RESEARCH,
         "/research/literature/view/author/{author_id}": permissions.PERM_VIEW_RESEARCH,
         "/research/authors/view/name": permissions.PERM_VIEW_RESEARCH,
+        "/research.experiments/view/{experiment_id}": permissions.PERM_VIEW_RESEARCH,
+        "/research.experiments/view/deliverable/{deliverable_id}": permissions.PERM_VIEW_RESEARCH,
+        "/research.experiments/view/research/{research_id}": permissions.PERM_VIEW_RESEARCH,
+        "/research.experiments/results/view/{experiment_id}": permissions.PERM_VIEW_RESEARCH,
     },
     "POST": {
         "/audit/pii-policies/add": permissions.PERM_VIEW_AUDIT_LOGS,
@@ -47,6 +51,8 @@ PERMISSION_MAPPER: dict[str, dict[str, int]] = {
         "/research.deliverables/assign": permissions.PERM_MANAGE_DELIVERABLES,
         "/research/literature/add": permissions.PERM_MANAGE_LITERATURE,
         "/research/attribution/add": permissions.PERM_MANAGE_LITERATURE,
+        "/research.experiments/add": permissions.PERM_MANAGE_EXPERIMENTS,
+        "/research.experiments/results/add/{experiment_id}": permissions.PERM_MANAGE_EXPERIMENTS,
     },
     "PUT": {
         "/audit/pii-policies/update/{policy_id}": permissions.PERM_VIEW_AUDIT_LOGS,
@@ -56,6 +62,8 @@ PERMISSION_MAPPER: dict[str, dict[str, int]] = {
         "/research.deliverables/update/{deliverable_id}": permissions.PERM_MANAGE_DELIVERABLES,
         "/research/literature/update": permissions.PERM_MANAGE_LITERATURE,
         "/research/authors/update": permissions.PERM_MANAGE_LITERATURE,
+        "/research.experiments/update/{experiment_id}": permissions.PERM_MANAGE_EXPERIMENTS,
+        "/research.experiments/results/update/{result_id}": permissions.PERM_MANAGE_EXPERIMENTS,
     },
     "DELETE": {
         "/audit/pii-policies/delete/{policy_id}": permissions.PERM_VIEW_AUDIT_LOGS,
@@ -68,5 +76,7 @@ PERMISSION_MAPPER: dict[str, dict[str, int]] = {
         "/research/literature/remove": permissions.PERM_MANAGE_LITERATURE,
         "/research/authors/remove": permissions.PERM_MANAGE_LITERATURE,
         "/research/attribution/remove": permissions.PERM_MANAGE_LITERATURE,
+        "/research.experiments/delete/{experiment_id}": permissions.PERM_MANAGE_EXPERIMENTS,
+        "/research.experiments/results/delete/{result_id}": permissions.PERM_MANAGE_EXPERIMENTS,
     }
 }

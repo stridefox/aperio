@@ -1,5 +1,5 @@
 import client from './client'
-import { crudFor, encodeId, unwrap } from './resource'
+import { encodeId, unwrap } from './resource'
 
 // The backend updates one column per request, so an edit sends one PUT per changed field
 async function updateFields(path, idField, id, changes) {
@@ -62,19 +62,17 @@ export const authors = {
   update: (authorId, body) => client.put('/research/authors/update', body, { params: { author_id: authorId } }).then(unwrap),
 }
 
-// Stub: the backend has no experiment routes yet, so these paths are proposals
+// Experiments live under /research.experiments; results are addressed by result_id
+const E = '/research.experiments'
+
 export const experiments = {
-  ...crudFor('/research/experiments'),
-  listResults: (experimentId) =>
-    client.get(`/research/experiments/${encodeId(experimentId)}/results`).then(unwrap),
-  addResult: (experimentId, body) =>
-    client.post(`/research/experiments/${encodeId(experimentId)}/results`, body).then(unwrap),
-  updateResult: (experimentId, resultId, body) =>
-    client
-      .patch(`/research/experiments/${encodeId(experimentId)}/results/${encodeId(resultId)}`, body)
-      .then(unwrap),
-  removeResult: (experimentId, resultId) =>
-    client
-      .delete(`/research/experiments/${encodeId(experimentId)}/results/${encodeId(resultId)}`)
-      .then(unwrap),
+  listForProject: (researchId) => fetchAllPages(`${E}/view/research/${encodeId(researchId)}`),
+  listForDeliverable: (deliverableId) => fetchAllPages(`${E}/view/deliverable/${encodeId(deliverableId)}`),
+  create: (body) => client.post(`${E}/add`, body).then(unwrap),
+  update: (experimentId, body) => client.put(`${E}/update/${encodeId(experimentId)}`, body).then(unwrap),
+  remove: (experimentId) => client.delete(`${E}/delete/${encodeId(experimentId)}`).then(unwrap),
+  listResults: (experimentId) => fetchAllPages(`${E}/results/view/${encodeId(experimentId)}`),
+  addResult: (experimentId, body) => client.post(`${E}/results/add/${encodeId(experimentId)}`, body).then(unwrap),
+  updateResult: (resultId, body) => client.put(`${E}/results/update/${encodeId(resultId)}`, body).then(unwrap),
+  removeResult: (resultId) => client.delete(`${E}/results/delete/${encodeId(resultId)}`).then(unwrap),
 }
