@@ -38,7 +38,6 @@ class LiteratureServices(LiteratureInterface):
         Args:
             db (Connection): The database connection object.
             request_id (str): DOI of the literature entry. Serves as primary key.
-            user_info (UserInformation): The logged-in user creating the deliverable.
             inputinfo (InputLiteratureDetails): The literature input details.
         """
         self.res_service_logger.info("Adding a new literature entry [{}]".format(request_id))
@@ -80,7 +79,7 @@ class LiteratureServices(LiteratureInterface):
             request_id (int): The ID of the request made. 
             doi (str): ID of the literature entry to be updated.
             deliverable_data (DeliverableInput): The deliverable data to be added.
-            request_id (str): ID of the request made.
+          
         """
         self.res_service_logger.info("Updating a new literature entry [{}]".format(request_id))
         
@@ -138,7 +137,7 @@ class LiteratureServices(LiteratureInterface):
             request_id (int): The ID of the request made. 
             author_id (int): ID of the author entry to be updated.
             deliverable_data (DeliverableInput): The deliverable data to be added.
-            request_id (str): ID of the request made.
+           
         """
         self.res_service_logger.info("Updating an author entry [{}]".format(request_id))
         

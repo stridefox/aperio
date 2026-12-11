@@ -30,7 +30,6 @@ class LiteratureInterface(Protocol):
         Args:
             db (Connection): The database connection object.
             request_id (str): DOI of the literature entry. Serves as primary key.
-            user_info (UserInformation): The logged-in user creating the deliverable.
             inputinfo (InputLiteratureDetails): The literature input details.
         """
 
@@ -48,8 +47,6 @@ class LiteratureInterface(Protocol):
             request_id (int): The ID of the request made. 
             doi (str): ID of the literature entry to be updated.
             deliverable_data (DeliverableInput): The deliverable data to be added.
-            user_info (UserInformation): The logged-in user creating the deliverable.
-            request_id (str): ID of the request made.
         """
  
     def update_authors(self, db: Connection,
@@ -66,8 +63,6 @@ class LiteratureInterface(Protocol):
             request_id (int): The ID of the request made. 
             author_id (int): ID of the author entry to be updated.
             deliverable_data (DeliverableInput): The deliverable data to be added.
-            user_info (UserInformation): The logged-in user creating the deliverable.
-            request_id (str): ID of the request made.
         """
 
     def get_literature(self, db: Connection, request_id: str, doi: str) -> ResponseModel[LiteratureResponse]:
@@ -77,7 +72,6 @@ class LiteratureInterface(Protocol):
         Args:
             db (Connection): The database connection object.
             request_id (int): The ID of the request made. 
-            user_info (UserInformation): The logged-in user creating the deliverable.
             doi (str): doi (digital object identifier) is given to most written media. Serving as p-key.
         """
 
@@ -89,7 +83,6 @@ class LiteratureInterface(Protocol):
         Args:
             db (Connection): The database connection object.
             request_id (int): The ID of the request made. 
-            user_info (UserInformation): The logged-in user creating the deliverable.
             doi (str): doi (digital object identifier) is given to most written media. Serving as p-key.
         """
 
@@ -100,7 +93,6 @@ class LiteratureInterface(Protocol):
         Args:
             db (Connection): The database connection object.
             request_id (int): The ID of the request made. 
-            user_info (UserInformation): The logged-in user creating the deliverable.
             research_project_id (int): relevant project.
         
         """
@@ -112,7 +104,6 @@ class LiteratureInterface(Protocol):
         Args:
             db (Connection): The database connection object.
             request_id (int): The ID of the request made. 
-            user_info (UserInformation): The logged-in user creating the deliverable.
             deliverable_id (int): relevant deliverable.
         
         """
@@ -124,7 +115,6 @@ class LiteratureInterface(Protocol):
         Args:
             db (Connection): The database connection object.
             request_id (int): The ID of the request made. 
-            user_info (UserInformation): The logged-in user creating the deliverable.
             author_id (int): relevant author.
                 
         """
@@ -136,7 +126,6 @@ class LiteratureInterface(Protocol):
         Args:
             db (Connection): The database connection object.
             request_id (int): The ID of the request made. 
-            user_info (UserInformation): The logged-in user creating the deliverable.
             author_id (int): relevant author.
         """
 
@@ -147,7 +136,6 @@ class LiteratureInterface(Protocol):
         Args:
             db (Connection): The database connection object.
             request_id (int): The ID of the request made. 
-            user_info (UserInformation): The logged-in user creating the deliverable..
             fn (str): relevant author.
             ln (str): relevant author.
         """                                   
