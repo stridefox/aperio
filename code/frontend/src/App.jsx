@@ -1,12 +1,31 @@
 import { Route, Routes } from 'react-router-dom'
 import ProtectedRoute from './auth/ProtectedRoute'
-import RequireRole from './auth/RequireRole'
+import RequirePermission from './auth/RequirePermission'
 import AppLayout from './components/AppLayout'
 import { SECTIONS } from './navigation'
 import LoginPage from './pages/LoginPage'
 import MainMenuPage from './pages/MainMenuPage'
 import NotFoundPage from './pages/NotFoundPage'
 import PlaceholderPage from './pages/PlaceholderPage'
+import PermissionsPage from './pages/admin/PermissionsPage'
+import RolesPage from './pages/admin/RolesPage'
+import UsersPage from './pages/admin/UsersPage'
+import AuditLogPage from './pages/audit/AuditLogPage'
+import DeliverablesPage from './pages/research/DeliverablesPage'
+import ExperimentsPage from './pages/research/ExperimentsPage'
+import LiteraturesPage from './pages/research/LiteraturesPage'
+import ProjectsPage from './pages/research/ProjectsPage'
+
+const PAGE_COMPONENTS = {
+  '/research/projects': ProjectsPage,
+  '/research/deliverables': DeliverablesPage,
+  '/research/literatures': LiteraturesPage,
+  '/research/experiments': ExperimentsPage,
+  '/admin/users': UsersPage,
+  '/admin/roles': RolesPage,
+  '/admin/permissions': PermissionsPage,
+  '/audit': AuditLogPage,
+}
 
 function App() {
   return (
@@ -18,17 +37,20 @@ function App() {
         <Route element={<AppLayout />}>
           <Route index element={<MainMenuPage />} />
           {SECTIONS.flatMap((section) =>
-            section.pages.map((page) => (
-              <Route
-                key={page.path}
-                path={page.path}
-                element={
-                  <RequireRole roles={section.roles}>
-                    <PlaceholderPage page={page} />
-                  </RequireRole>
-                }
-              />
-            )),
+            section.pages.map((page) => {
+              const Page = PAGE_COMPONENTS[page.path] ?? PlaceholderPage
+              return (
+                <Route
+                  key={page.path}
+                  path={page.path}
+                  element={
+                    <RequirePermission page={page}>
+                      <Page page={page} />
+                    </RequirePermission>
+                  }
+                />
+              )
+            }),
           )}
           <Route path="*" element={<NotFoundPage />} />
         </Route>

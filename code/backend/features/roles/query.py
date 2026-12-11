@@ -49,6 +49,7 @@ class RolesQuery:
 
     GET_ALL_ROLES = """
     SELECT * FROM Roles
+    ORDER BY role_id
     LIMIT %s OFFSET %s
     """
 
@@ -66,4 +67,3 @@ class RolesQuery:
                 )
         )
     """
-    

@@ -41,3 +41,14 @@ class AuthQuery:
         ELSE FALSE 
         END AS is_present
     """
+
+    GET_ROLE_TITLE = """
+    SELECT role_title FROM Roles WHERE role_id = %s
+    """
+
+    GET_ROLE_PERMISSION_NAMES = """
+    SELECT p.permission_name FROM Permissions p
+        JOIN RolesToPermissions rp ON rp.permission_id = p.permission_id
+        WHERE rp.role_id = %s
+        ORDER BY p.permission_name
+    """

@@ -21,13 +21,18 @@ class ResearchQuery:
     WHERE research_id = %s
     """
 
-
     GETPROJ = """
         SELECT research_id, started_on,  expected_end_time, actual_end_time, is_tentative, description, started_by, project_title, updated_by, updated_at
         FROM Research
         WHERE research_id = %s
     """
 
+    GETALLPROJ = """
+    SELECT research_id, started_on, expected_end_time, actual_end_time, is_tentative, description,
+           started_by, project_title, updated_by, updated_at
+    FROM Research
+    ORDER BY research_id;
+    """
 
     DELPROJ = """
         DELETE FROM Research
@@ -49,12 +54,16 @@ class ResearchQuery:
     WHERE research_id = %s AND user_id = %s
     """
 
+    GETUSERASSIGNMENT = """
+    SELECT 1 FROM UserToResearch
+    WHERE research_id = %s AND user_id = %s;
+    """
+
     SHOWASSIGNEDUSERS = """
-    SELECT * 
-    FROM Users 
+    SELECT Users.*
+    FROM Users
         JOIN UserToResearch ON Users.user_id = UserToResearch.user_id
-        JOIN Research ON UserToResearch.research_id = Research.research_id
-    WHERE Research.research_id = %s
+    WHERE UserToResearch.research_id = %s;
     """
 
     USEREXIST = """

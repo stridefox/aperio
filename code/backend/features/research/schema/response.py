@@ -4,6 +4,7 @@
 
 from pydantic import BaseModel
 from datetime import datetime
+from typing import Optional
 from features.users.schema.response import UserResponse
 
 class ResearchActResponse(BaseModel):
@@ -20,15 +21,16 @@ class ResearchActResponse(BaseModel):
         updated_by (int): last user to edit
         updated_at (datetime): last time of modification
     """
-    started_on: datetime | None
+    research_id: int
+    started_on: Optional[datetime]
     expected_end_time: datetime
-    actual_end_time: datetime | None
-    is_tentative: bool | None
+    actual_end_time: Optional[datetime]
+    is_tentative: Optional[bool]
     started_by: int 
-    project_title: str | None
-    description: str | None
-    updated_by: int | None
-    updated_at: datetime | None
+    project_title: Optional[str]
+    description: Optional[str]
+    updated_by: Optional[int]
+    updated_at: Optional[datetime]
 
 class ProjectPPL(BaseModel):
     """

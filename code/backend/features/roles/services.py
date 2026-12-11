@@ -4,7 +4,7 @@
 Implements the services for the roles feature
 """
 
-# Importing the necessary modules 
+# Importing the necessary modules
 from fastapi import status
 from pymysql.connections import Connection
 
@@ -15,7 +15,7 @@ from core.response_model import ResponseModel, APIResponse
 from database.query_executor import QueryExecutor
 from features.auth.schema.input import UserInformation
 from features.roles.schema.input import RolesInput
-from features.roles.schema.response import RolesResponse
+from features.roles.schema.response import RolesResponse, RoleWithPermissionsResponse
 from features.roles.query import RolesQuery
 from features.permissions.schema.response import PermissionsResponse
 
@@ -30,6 +30,15 @@ class RolesService:
     @property
     def purpose(self) -> str:
         return "This service implements the business logic for the roles feature"
+
+    def _role_permissions(self, role_title: str, db: Connection) -> list[PermissionsResponse]:
+        rows = self.queryagent.execute_query(
+            db_connection = db,
+            query = self.roles_query.GET_ROLE_PERMISSIONS,
+            params = (role_title,),
+            return_single = False
+        )
+        return [PermissionsResponse(**row) for row in (rows or [])]
 
     def _assign_role_permissions(
         self,
@@ -96,37 +105,48 @@ class RolesService:
         request_id: str
     ):
         self.roles_service_logger.info("Adding a new role [{}]".format(request_id))
-        
-        # Executing the query to insert the role
-        self.queryagent.execute_query(
-            db_connection = db, 
-            query = self.roles_query.INSERT_ROLE, 
-            params = (role_info.role_title, role_info.role_description, role_info.is_critical, user_info.user_id)
-        ) 
 
-        # Getting the inserted role data 
-        role_query = self.queryagent.execute_query(
-            db_connection = db, 
-            query = self.roles_query.GET_ROLE_BY_TITLE, 
-            params = (role_info.role_title,)
-        )
+        # The role and its permission mappings are saved together or not at all
+        db.begin()
+        try:
+            # Executing the query to insert the role
+            self.queryagent.execute_query(
+                db_connection = db, 
+                query = self.roles_query.INSERT_ROLE, 
+                params = (role_info.role_title, role_info.role_description, role_info.is_critical, user_info.user_id)
+            ) 
 
-        if role_query: 
-            self.roles_service_logger.info("Role added successfully [{}]".format(request_id))
-            return self._assign_role_permissions(
+            # Getting the inserted role data 
+            role_query = self.queryagent.execute_query(
+                db_connection = db, 
+                query = self.roles_query.GET_ROLE_BY_TITLE, 
+                params = (role_info.role_title,)
+            )
+
+            if not role_query:
+                self.roles_service_logger.error("Failed to create role [{}]".format(request_id))
+                raise APIException(
+                    request_id = request_id,
+                    api_status_code = 40000,
+                    api_status_message = "Unable to create role at this time."
+                )
+
+            response = self._assign_role_permissions(
                 role_query = role_query,
                 permissions_list = role_info.permissions,
                 user_info = user_info,
                 db = db,
                 request_id = request_id
             )
-        else:
-            self.roles_service_logger.error("Failed to create role [{}]".format(request_id))
-            raise APIException(
-                request_id = request_id,
-                api_status_code = 40000,
-                api_status_message = "Unable to create role at this time."
-            )
+            db.commit()
+        except Exception as e:
+            db.rollback()
+            if isinstance(e, APIException):
+                e.request_id = request_id
+            raise
+
+        self.roles_service_logger.info("Role added successfully [{}]".format(request_id))
+        return response
 
             
 
@@ -136,10 +156,6 @@ class RolesService:
         skip: int,
         limit: int
     ) -> str | None:
-        """
-        Helper method to check if there are more roles remaining after the
-        current page and return the next page URL if so.
-        """
         query = self.queryagent.execute_query(
             db_connection = db,
             query = self.roles_query.GET_ROLE_COUNT
@@ -150,86 +166,73 @@ class RolesService:
         return None
 
     def get_all_roles(
-        self, 
-        db: Connection, 
+        self,
+        db: Connection,
         request_id: str,
         limit: int = 10,
         skip: int = 0
     ):
-        
-        # Querying to get the roles information
         roles_query = self.queryagent.execute_query(
-            db_connection = db, 
-            query = self.roles_query.GET_ALL_ROLES, 
+            db_connection = db,
+            query = self.roles_query.GET_ALL_ROLES,
             params = (limit, skip),
             return_single = False
-        )
-        
-        if roles_query: 
-            next_available_url = self._check_next_available_url(db, skip, limit)
-            self.roles_service_logger.info("Roles retrieved successfully [{}]".format(request_id))
-            
-            return ResponseModel(
-                server_status_code = status.HTTP_200_OK,
-                request_id = request_id,
-                api_url = next_available_url,
-                api_data = APIResponse(
-                    api_status_code = 20000,
-                    api_status_message = "Roles retrieved successfully",
-                    data = [RolesResponse(**role) for role in roles_query]
-                )
-            ).to_json_response()
+        ) or []
 
-        else:
-            self.roles_service_logger.error("Failed to retrieve roles [{}]".format(request_id))
+        self.roles_service_logger.info("Roles retrieved successfully [{}]".format(request_id))
+        return ResponseModel(
+            server_status_code = status.HTTP_200_OK,
+            request_id = request_id,
+            api_url = self._check_next_available_url(db, skip, limit),
+            api_data = APIResponse(
+                api_status_code = 20000,
+                api_status_message = "Roles retrieved successfully",
+                data = [RolesResponse(**role) for role in roles_query]
+            )
+        ).to_json_response()
+
+    def get_role(
+        self,
+        role_id: int,
+        db: Connection,
+        request_id: str
+    ):
+        role = self.queryagent.execute_query(
+            db_connection = db,
+            query = self.roles_query.GET_ROLE_BY_ID,
+            params = (role_id,)
+        )
+        if not role:
             raise APIException(
                 request_id = request_id,
                 api_status_code = 40400,
-                api_status_message = "No roles found"
+                api_status_message = "Role not found"
             )
 
+        return ResponseModel(
+            server_status_code = status.HTTP_200_OK,
+            request_id = request_id,
+            api_data = APIResponse(
+                api_status_code = 20000,
+                api_status_message = "Role retrieved successfully",
+                data = RoleWithPermissionsResponse(**role, permissions = self._role_permissions(role["role_title"], db))
+            )
+        ).to_json_response()
+
     def delete_role(
-        self, 
-        role_id: int, 
-        db: Connection, 
+        self,
+        role_id: int,
+        db: Connection,
         request_id: str
     ):
-        
-        # Querying to get information for that role 
-        query = self.queryagent.execute_query(
+        role = self.queryagent.execute_query(
             db_connection = db,
             query = self.roles_query.GET_ROLE_BY_ID,
             params = (role_id,),
             return_single = True
         )
 
-        if query: 
-
-            # Query to delete that role 
-            delete_query = self.queryagent.execute_query(
-                db_connection = db,
-                query = self.roles_query.DELETE_ROLE,
-                params = (role_id,)
-            )
-            
-            if delete_query:
-                self.roles_service_logger.info("Role deleted successfully [{}]".format(request_id))
-                return ResponseModel(
-                    server_status_code = status.HTTP_200_OK,
-                    request_id = request_id,
-                    api_data = APIResponse(
-                        api_status_code = 20000,
-                        api_status_message = "Role deleted successfully"
-                    )
-                ).to_json_response()
-            else:
-                self.roles_service_logger.error("Failed to delete role [{}]".format(request_id))
-                raise APIException(
-                    request_id = request_id,
-                    api_status_code = 50000,
-                    api_status_message = "Failed to delete role"
-                )
-        else:
+        if not role:
             self.roles_service_logger.error("Role not found [{}]".format(request_id))
             raise APIException(
                 request_id = request_id,
@@ -237,5 +240,26 @@ class RolesService:
                 api_status_message = "Role not found"
             )
 
+        try:
+            self.queryagent.execute_query(
+                db_connection = db,
+                query = self.roles_query.DELETE_ROLE,
+                params = (role_id,)
+            )
+        except APIException as e:
+            # A foreign key is the only way this delete can fail
+            if e.api_status_code == 40000:
+                e.api_status_message = "Users still have this role. Move them to another role first."
+            e.request_id = request_id
+            raise
 
-
+        self.roles_service_logger.info("Role deleted successfully [{}]".format(request_id))
+        return ResponseModel(
+            server_status_code = status.HTTP_200_OK,
+            request_id = request_id,
+            api_data = APIResponse(
+                api_status_code = 20000,
+                api_status_message = "Role deleted successfully",
+                data = RolesResponse(**role)
+            )
+        ).to_json_response()

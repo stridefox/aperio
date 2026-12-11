@@ -2,10 +2,9 @@
 # /code/setup/setup_frontend.sh
 # Sets up and starts the Aperio React + Vite frontend development server.
 
-set -e
+set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-FRONTEND_DIR="$(cd "$SCRIPT_DIR/../frontend" && pwd)"
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 
 echo "=========================================="
 echo " Setting up Aperio Frontend"
@@ -13,14 +12,14 @@ echo "=========================================="
 
 cd "$FRONTEND_DIR"
 
-# 1. Install frontend dependencies if node_modules is missing
-if [ ! -d "node_modules" ]; then
+# 1. Install frontend dependencies when they're missing or package-lock.json has changed since
+if [ ! -d "node_modules" ] || [ "package-lock.json" -nt "node_modules/.package-lock.json" ]; then
     echo "[INFO] Installing frontend npm packages..."
     npm install
 else
-    echo "[INFO] Frontend node_modules already present."
+    echo "[INFO] Frontend packages are up to date."
 fi
 
 # 2. Start the Vite React development server
-echo "[INFO] Starting React frontend server..."
+echo "[INFO] Starting React frontend server on http://localhost:5173 ..."
 exec npm run dev

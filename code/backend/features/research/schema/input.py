@@ -10,18 +10,17 @@ Provides the input models needed for research
 
 # Importing the necessary modules 
 from pydantic import BaseModel, field_validator, Field, PositiveInt, TypeAdapter, ValidationInfo
-from typing import Annotated, Any
+from typing import Annotated, Any, Optional
 from datetime import datetime
-from fastapi import HTTPException
 
 RESEARCHPROJ_COLTYPES = {
-    'started_on': TypeAdapter(datetime | None),
+    'started_on': TypeAdapter(Optional[datetime]),
     'expected_end_time': TypeAdapter(datetime),
-    'actual_end_time': TypeAdapter(datetime | None),
-    'is_tentative': TypeAdapter(bool | None),
+    'actual_end_time': TypeAdapter(Optional[datetime]),
+    'is_tentative': TypeAdapter(Optional[bool]),
     'started_by': TypeAdapter(PositiveInt),
-    'project_title': TypeAdapter(Annotated[str, Field(max_length=50)] | None),
-    'description': TypeAdapter(str | None)
+    'project_title': TypeAdapter(Optional[Annotated[str, Field(max_length=50)]]),
+    'description': TypeAdapter(Optional[str])
 }
 
 class  BaseResearchProject (BaseModel):
@@ -33,17 +32,17 @@ class  BaseResearchProject (BaseModel):
     expected_end_time (datetime): Projected end date of project. Not allowed to be null.
     actual_end_time (datetime): Actual end date. May be null.
     is_tentative (bool): Indicates whether project is tentative. Tentative projects are worth setting up even if not fully confirmed.
-    started_by (int): user id of the PI.
+    started_by (int): user id of the PI. Defaults to the user creating the project.
     project_title (string): Title of the research project.
     description (string): desc or notes
     """
-    started_on: datetime | None
+    started_on: Optional[datetime] = None
     expected_end_time: datetime
-    actual_end_time: datetime | None
-    is_tentative: bool | None
-    started_by: int 
-    project_title: str | None
-    description: str | None
+    actual_end_time: Optional[datetime] = None
+    is_tentative: Optional[bool] = None
+    started_by: Optional[PositiveInt] = None
+    project_title: Annotated[str, Field(min_length=1, max_length=50)]
+    description: Optional[str] = None
 
 
 class  CreateResearchProject (BaseResearchProject):
@@ -85,7 +84,7 @@ class  UpdateResearchProject (BaseModel):
         try: 
             return expected_type.validate_python(value)
         except Exception as e:
-            raise HTTPException(status_code=422, detail=str(e))      
+            raise ValueError(str(e))      
 
 class  DeleteResearchProject (BaseModel):
     """

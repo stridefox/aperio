@@ -1,6 +1,170 @@
-# features/audit/services.py
-# Business logic for the 'audit' feature. Called by the router.
-# Also the capture point for the rest of the backend: query_executor and other
-# feature services call the helpers here to write QueryLog / DataChangeLog
-# entries inside the same transaction as the operation being audited.
-# Status: placeholder - not implemented yet.
+"""
+/features/audit/services.py
+
+Implements the service layer for the audit feature.
+"""
+
+from fastapi import status
+from pymysql.connections import Connection
+
+from core.logging import Logger
+from core.response_model import ResponseModel, APIResponse
+from core.exceptions import APIException
+from database.query_executor import QueryExecutor
+from features.audit.exceptions import PIIPolicyNotFound, QueryLogNotFound
+from features.audit.interfaces import AuditInterface
+from features.audit.query import AuditQuery
+from features.audit.schema.input import DataChangeLogFilters, PIIPolicyInput, QueryLogFilters
+from features.audit.schema.response import (
+    DataChangeEntry, Page, PIIPolicyResponse, QueryLogDetail, QueryLogEntry
+)
+
+class AuditService(AuditInterface):
+    queryagent = QueryExecutor()
+    audit_query = AuditQuery()
+    audit_service_logger = Logger("audit_service_logger").initialize_logger()
+
+    @property
+    def purpose(self) -> str:
+        return "Handles reading the audit logs and managing PII policies."
+
+    def _success_response(self, message: str, request_id: str, data = None, server_status_code: int = status.HTTP_200_OK):
+        return ResponseModel(
+            server_status_code = server_status_code,
+            request_id = request_id,
+            api_data = APIResponse(
+                api_status_code = server_status_code * 100,
+                api_status_message = message,
+                data = data
+            )
+        ).to_json_response()
+
+    def _fetch_pii_policy(self, policy_id: int, db: Connection, request_id: str) -> PIIPolicyResponse:
+        policy = self.queryagent.execute_query(db, self.audit_query.GET_PII_POLICY, (policy_id,))
+
+        if not policy:
+            self.audit_service_logger.warning("PII policy {} not found [{}]".format(policy_id, request_id))
+            raise PIIPolicyNotFound(request_id = request_id, data = {"policy_id": policy_id})
+
+        return PIIPolicyResponse.model_validate(policy)
+
+    def _page(self, model, count_query: str, list_query: str, params: tuple, limit: int, offset: int, db: Connection):
+        total = self.queryagent.execute_query(db, count_query, params)
+        rows = self.queryagent.execute_query(db, list_query, params + (limit, offset), return_single = False)
+        return Page[model](
+            total = total.get("total", 0),
+            limit = limit,
+            offset = offset,
+            items = [model.model_validate(row) for row in rows]
+        )
+
+    def list_query_logs(self, filters: QueryLogFilters, limit: int, offset: int, db: Connection, request_id: str):
+        self.audit_service_logger.info("Listing query logs [{}]".format(request_id))
+
+        where, params = self.audit_query.where(self.audit_query.QUERY_LOG_CONDITIONS, filters.model_dump())
+        page = self._page(
+            QueryLogEntry,
+            self.audit_query.COUNT_QUERY_LOGS.format(where = where),
+            self.audit_query.LIST_QUERY_LOGS.format(where = where),
+            params, limit, offset, db
+        )
+        return self._success_response("Query logs retrieved", request_id, page)
+
+    def get_query_log(self, query_id: int, db: Connection, request_id: str):
+        self.audit_service_logger.info("Getting query log {} [{}]".format(query_id, request_id))
+
+        entry = self.queryagent.execute_query(db, self.audit_query.GET_QUERY_LOG, (query_id,))
+
+        if not entry:
+            self.audit_service_logger.warning("Query log {} not found [{}]".format(query_id, request_id))
+            raise QueryLogNotFound(request_id = request_id, data = {"query_id": query_id})
+
+        changes = self.queryagent.execute_query(
+            db,
+            self.audit_query.LIST_DATA_CHANGES_FOR_QUERY,
+            (query_id,),
+            return_single = False
+        )
+
+        detail = QueryLogDetail(
+            **entry,
+            data_changes = [DataChangeEntry.model_validate(row) for row in changes]
+        )
+        return self._success_response("Query log retrieved", request_id, detail)
+
+    def list_data_changes(self, filters: DataChangeLogFilters, limit: int, offset: int, db: Connection, request_id: str):
+        self.audit_service_logger.info("Listing data changes [{}]".format(request_id))
+
+        where, params = self.audit_query.where(self.audit_query.DATA_CHANGE_CONDITIONS, filters.model_dump())
+        page = self._page(
+            DataChangeEntry,
+            self.audit_query.COUNT_DATA_CHANGES.format(where = where),
+            self.audit_query.LIST_DATA_CHANGES.format(where = where),
+            params, limit, offset, db
+        )
+        return self._success_response("Data changes retrieved", request_id, page)
+
+    def list_pii_policies(self, limit: int, offset: int, db: Connection, request_id: str):
+        self.audit_service_logger.info("Listing PII policies [{}]".format(request_id))
+
+        page = self._page(
+            PIIPolicyResponse,
+            self.audit_query.COUNT_PII_POLICIES,
+            self.audit_query.LIST_PII_POLICIES,
+            (), limit, offset, db
+        )
+        return self._success_response("PII policies retrieved", request_id, page)
+
+    def get_pii_policy(self, policy_id: int, db: Connection, request_id: str):
+        self.audit_service_logger.info("Getting PII policy {} [{}]".format(policy_id, request_id))
+
+        policy = self._fetch_pii_policy(policy_id, db, request_id)
+        return self._success_response("PII policy retrieved", request_id, policy)
+
+    def create_pii_policy(self, policy: PIIPolicyInput, username: str, db: Connection, request_id: str):
+        self.audit_service_logger.info("Creating PII policy '{}' [{}]".format(policy.policy_title, request_id))
+
+        self.queryagent.execute_query(
+            db,
+            self.audit_query.CREATE_PII_POLICY,
+            (policy.policy_title, policy.policy_description,
+             policy.function_name, policy.match_pattern, username)
+        )
+
+        created = self.queryagent.execute_query(db, self.audit_query.GET_LAST_INSERTED_PII_POLICY)
+        return self._success_response(
+            "PII policy created",
+            request_id,
+            PIIPolicyResponse.model_validate(created),
+            server_status_code = status.HTTP_201_CREATED
+        )
+
+    def update_pii_policy(self, policy_id: int, policy: PIIPolicyInput, username: str, db: Connection, request_id: str):
+        self.audit_service_logger.info("Updating PII policy {} [{}]".format(policy_id, request_id))
+
+        self._fetch_pii_policy(policy_id, db, request_id)
+
+        self.queryagent.execute_query(
+            db,
+            self.audit_query.UPDATE_PII_POLICY,
+            (policy.policy_title, policy.policy_description,
+             policy.function_name, policy.match_pattern, username, policy_id)
+        )
+
+        updated = self._fetch_pii_policy(policy_id, db, request_id)
+        return self._success_response("PII policy updated", request_id, updated)
+
+    def delete_pii_policy(self, policy_id: int, db: Connection, request_id: str):
+        self.audit_service_logger.info("Deleting PII policy {} [{}]".format(policy_id, request_id))
+
+        self._fetch_pii_policy(policy_id, db, request_id)
+        try:
+            self.queryagent.execute_query(db, self.audit_query.DELETE_PII_POLICY, (policy_id,))
+        except APIException as error:
+            # A foreign key is the only way this delete can fail
+            if error.api_status_code == 40000:
+                error.api_status_message = "This policy has redacted logged entries, so it can't be deleted. Edit it instead."
+            error.request_id = request_id
+            raise
+
+        return self._success_response("PII policy deleted", request_id)

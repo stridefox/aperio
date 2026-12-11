@@ -4,7 +4,7 @@
 
 
 from pymysql.connections import Connection
-from typing import Protocol, runtime_checkable, Any
+from typing import Protocol, runtime_checkable, Any, Optional
 from datetime import datetime
 from core.response_model import ResponseModel
 from features.research.schema.response import ResearchActResponse, ProjectPPL
@@ -20,7 +20,7 @@ class ResearchInterface(Protocol):
         """
         ...
 
-    def create_research_project(self, db: Connection, started_on: datetime, request_id: str, expected_end_time: datetime, actual_end_time: datetime, is_tentative: bool, started_by: int, project_title: str, description: str,) -> ResponseModel[ResearchActResponse]:
+    def create_research_project(self, db: Connection, request_id: str, started_on: Optional[datetime], expected_end_time: datetime, actual_end_time: Optional[datetime], is_tentative: Optional[bool], started_by: Optional[int], project_title: str, description: Optional[str]) -> ResponseModel[ResearchActResponse]:
         """
         Creates a new research project in the database.
 
@@ -35,7 +35,15 @@ class ResearchInterface(Protocol):
             description (string): desc or notes
         """
 
-    def update_research_project(self, db: Connection, project_id: int, column_name: str, request_id: str, new_value: Any) -> ResponseModel[ResearchActResponse]:
+    def list_research_projects(self, db: Connection, request_id: str) -> ResponseModel[list[ResearchActResponse]]:
+        """
+        Lists every research project.
+
+        Args:
+            db (Connection): The database connection object.
+        """
+
+    def update_research_project(self, db: Connection, request_id: str, project_id: int, column_name: str, new_value: Any) -> ResponseModel[ResearchActResponse]:
         """
         Updates an existing research project in the database.
 

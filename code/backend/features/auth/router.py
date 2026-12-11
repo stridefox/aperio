@@ -18,7 +18,7 @@ from database.researchinfo.connection import RelationalDatabaseConnection
 from features.auth.interfaces import AuthInterface
 from features.auth.services import AuthService
 from features.auth.schema.input import UserInformation
-from features.auth.schema.response import TokenResponse
+from features.auth.schema.response import CurrentUserResponse, TokenResponse
 
 # Creating a router
 auth_router = APIRouter(prefix = "/auth", tags = ["Authentication"])
@@ -123,3 +123,26 @@ def refresh(
 
     # Calling the service layer to refresh the token
     return auth_service.refresh(token, db, request_id)
+
+@auth_router.get(
+    path = "/me",
+    status_code = status.HTTP_200_OK,
+    response_model = ResponseModel[CurrentUserResponse]
+)
+def current_user(
+    user_info: Annotated[UserInformation, Depends(jwt_manager.decode_jwt_token)],
+    db: db_conn,
+    request_id: req_id,
+):
+    """
+    Returns the logged-in user's role and permissions, so the frontend can show the pages they can use.
+
+    Args:
+        user_info (UserInformation): The decoded token of the user.
+        db (db_conn): The database connection.
+        request_id (req_id): The request ID for logging.
+
+    Returns:
+        ResponseModel[CurrentUserResponse]: The user's role and permission names.
+    """
+    return auth_service.current_user(user_info, db, request_id)

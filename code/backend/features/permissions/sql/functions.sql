@@ -4,6 +4,8 @@
 Implementing functions for the permissions feature
 */
 
+USE aperio_research_catalog;
+
 -- Delimiter to allow semicolons within functions
 DELIMITER $$
 

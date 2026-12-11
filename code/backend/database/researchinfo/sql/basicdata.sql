@@ -1,10 +1,23 @@
 /*
 Stores the actual data needed for the application to function.
+Load it with code/setup/setup_database.sh, which sets the @aperio_admin_* variables
+(the first admin's details and argon2 password hash) before running this file.
 */
 
 USE aperio_research_catalog;
 
--- Load after functions/pii.sql and features/audit/sql/. TODO: created_by = 1 assumes the first admin user exists.
+-- Admin and Auditor roles. role_id is set explicitly so the grants below and the first admin user can refer to it.
+-- created_by is NULL because the roles must exist before any user can be created.
+INSERT INTO Roles (role_id, role_title, role_description, is_critical, created_by) VALUES
+    (1, 'Admin', 'Full access to every endpoint of the platform.', TRUE, NULL),
+    (2, 'Auditor', 'Reads the query log, data change log and PII policies.', TRUE, NULL);
+
+-- The first admin user. Every created_by = 1 below refers to this user.
+INSERT INTO Users (user_id, username, password, email, first_name, last_name, role_id) VALUES
+    (1, @aperio_admin_username, @aperio_admin_password_hash, @aperio_admin_email,
+     @aperio_admin_first_name, @aperio_admin_last_name, 1);
+
+-- Load after functions/pii.sql and features/audit/sql/.
 -- match_pattern only decides whether the handler runs (matched case-insensitively); the handler does the actual redaction.
 INSERT INTO PIIPolicies (policy_title, policy_description, function_name, match_pattern, created_by) VALUES
     ('Credentials',
@@ -44,7 +57,8 @@ INSERT INTO PIIPolicies (policy_title, policy_description, function_name, match_
      'pii_mask_intl_phone_numbers',
      '\\+[1-9]', 1);
 
--- Endpoint permissions. permission_id is set explicitly so it matches the PERM_* values in .env (core/config.py PermissionSettings).
+-- Endpoint permissions.
+-- permission_id is set explicitly so it matches the PERM_* values in .env (core/config.py PermissionSettings).
 -- All are critical: an endpoint depends on each one, so they cannot be deleted directly.
 INSERT INTO Permissions (permission_id, permission_name, permission_description, is_critical, created_by) VALUES
     (1,  'create_user',          'Create a new user. (POST /users/add)', TRUE, 1),
@@ -55,15 +69,16 @@ INSERT INTO Permissions (permission_id, permission_name, permission_description,
     (6,  'view_user',            'View a single user. (GET /users/view/{user_id})', TRUE, 1),
     (7,  'view_all_permissions', 'View every permission. (GET /permissions/view/all)', TRUE, 1),
     (8,  'create_role',          'Create a new role and assign its permissions. (POST /roles/add)', TRUE, 1),
-    (9,  'view_all_roles',       'View every role. (GET /roles/view/all)', TRUE, 1),
-    (10, 'delete_role',          'Delete a role. (DELETE /roles/delete/{role_id})', TRUE, 1);
+    (9,  'view_all_roles',       'View every role and the permissions it grants. (GET /roles/view/all, GET /roles/view/{role_id})', TRUE, 1),
+    (10, 'delete_role',          'Delete a role. (DELETE /roles/delete/{role_id})', TRUE, 1),
+    (11, 'view_audit_logs',      'Read the query log and data change log, and manage PII policies. (/audit/...)', TRUE, 1),
+    (12, 'view_research',        'View research projects, their members and deliverables. (GET /research/..., GET /research.deliverables/...)', TRUE, 1),
+    (13, 'manage_research',      'Create, update and delete research projects and their members. (POST/PUT/DELETE /research/...)', TRUE, 1),
+    (14, 'manage_deliverables',  'Create, update and delete deliverables and their assignees. (POST/PUT/DELETE /research.deliverables/...)', TRUE, 1),
+    (15, 'manage_literature',    'Create, update and delete literature, authors and attributions. (POST/PUT/DELETE /research/literature/..., /research/authors/..., /research/attribution/...)', TRUE, 1),
+    (16, 'manage_experiments',   'Create, update and delete experiments and their results, including CSV imports. (POST/PUT/DELETE /research.experiments/...)', TRUE, 1);
 
--- Admin role. role_id is set explicitly so the mappings below and the first admin user (Users.role_id) can refer to it.
--- created_by is NULL because the role must exist before any user can be created.
-INSERT INTO Roles (role_id, role_title, role_description, is_critical, created_by) VALUES
-    (1, 'Admin', 'Full access to every endpoint of the platform.', TRUE, NULL);
-
--- Grants the Admin role every endpoint permission above.
+-- Grants the Admin role every endpoint permission above except view_audit_logs, which is the Auditor's.
 INSERT INTO RolesToPermissions (role_id, permission_id, created_by) VALUES
     (1, 1,  1),
     (1, 2,  1),
@@ -74,4 +89,13 @@ INSERT INTO RolesToPermissions (role_id, permission_id, created_by) VALUES
     (1, 7,  1),
     (1, 8,  1),
     (1, 9,  1),
-    (1, 10, 1);
+    (1, 10, 1),
+    (1, 12, 1),
+    (1, 13, 1),
+    (1, 14, 1),
+    (1, 15, 1),
+    (1, 16, 1);
+
+-- Grants the Auditor role view_audit_logs.
+INSERT INTO RolesToPermissions (role_id, permission_id, created_by) VALUES
+    (2, 11, 1);

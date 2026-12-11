@@ -5,10 +5,10 @@ import { sectionsFor, singlePageFor } from '../navigation'
 
 export default function MainMenuPage() {
   const { user } = useAuth()
-  const sections = sectionsFor(user?.role)
+  const sections = sectionsFor(user)
 
-  // Roles with only one page (e.g. Auditor) skip the main menu entirely
-  const singlePage = singlePageFor(user?.role)
+  // Users with only one page (e.g. Auditor) skip the main menu entirely
+  const singlePage = singlePageFor(user)
   if (singlePage) {
     return <Navigate to={singlePage} replace />
   }
@@ -19,7 +19,11 @@ export default function MainMenuPage() {
         Welcome{user?.username ? `, ${user.username}` : ''}
       </Typography>
 
-      {sections.length === 0 ? (
+      {user?.permissionsFailed ? (
+        <Alert severity="error" sx={{ mt: 2 }}>
+          Couldn&apos;t load your permissions. Refresh the page to try again.
+        </Alert>
+      ) : sections.length === 0 ? (
         <Alert severity="info" sx={{ mt: 2 }}>
           Your account doesn&apos;t have access to any pages yet. Contact an administrator.
         </Alert>

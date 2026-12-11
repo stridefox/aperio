@@ -21,7 +21,6 @@ import HomeIcon from '@mui/icons-material/Home'
 import LogoutIcon from '@mui/icons-material/Logout'
 import MenuIcon from '@mui/icons-material/Menu'
 import { useAuth } from '../auth/useAuth'
-import { ROLE_LABELS } from '../auth/roles'
 import { pagesFor, sectionsFor } from '../navigation'
 import Logo from './Logo'
 
@@ -41,7 +40,7 @@ function NavItem({ to, icon: Icon, label, end = false, onClick }) {
 
 /**
  * Shell for every logged-in page: a top bar (app name, user, role, logout)
- * and, for roles with more than one page, a side menu listing the pages they can see.
+ * and, for users with more than one page, a side menu listing the pages they can see.
  */
 export default function AppLayout() {
   const { user, logout } = useAuth()
@@ -50,8 +49,8 @@ export default function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
 
-  // A role with a single page has nowhere else to go, so it gets no side menu
-  const showMenu = pagesFor(user?.role).length > 1
+  // A user with a single page has nowhere else to go, so they get no side menu
+  const showMenu = pagesFor(user).length > 1
   const closeMenu = () => setMenuOpen(false)
 
   async function handleLogout() {
@@ -84,7 +83,7 @@ export default function AppLayout() {
             </Typography>
           )}
           <Chip
-            label={ROLE_LABELS[user?.role] ?? 'No role'}
+            label={user?.roleTitle ?? 'No role'}
             size="small"
             variant="outlined"
             sx={{ mr: 1, color: 'inherit', borderColor: 'currentColor' }}
@@ -109,7 +108,7 @@ export default function AppLayout() {
           <Toolbar /> {/* keeps the menu below the top bar */}
           <List component="nav" aria-label="Main navigation">
             <NavItem to="/" end icon={HomeIcon} label="Main menu" onClick={closeMenu} />
-            {sectionsFor(user?.role).map((section) => (
+            {sectionsFor(user).map((section) => (
               <li key={section.title}>
                 <List disablePadding subheader={<ListSubheader>{section.title}</ListSubheader>}>
                   {section.pages.map((page) => (

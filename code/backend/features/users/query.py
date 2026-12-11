@@ -26,13 +26,13 @@ class UserQuery:
 
     UPDATE_USER_PASSWORD = """
         UPDATE Users
-        SET password = %s
+        SET password = %s, updated_by = %s
         WHERE user_id = %s;
         """
     
     SUSPEND_USER = """
         UPDATE Users
-        SET is_active = FALSE
+        SET is_active = FALSE, updated_by = %s
         WHERE user_id = %s;
         """
 
@@ -44,6 +44,11 @@ class UserQuery:
     VIEW_SINGLE_USER = """
         SELECT * FROM Users 
             WHERE user_id = %s;
+        """
+
+    VIEW_LAST_INSERTED_USER = """
+        SELECT * FROM Users
+            WHERE user_id = LAST_INSERT_ID();
         """
 
     VIEW_USER_BY_USERNAME = """

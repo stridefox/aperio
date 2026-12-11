@@ -34,8 +34,7 @@ class UserDetails(BaseModel):
     user_type: str 
     is_active: bool = True
     role_id: int 
-    supervisor_id: Optional[int] = None 
-    created_by: Optional[int] = None
+    supervisor_id: Optional[int] = None
 
     @field_validator('user_type')
     @classmethod

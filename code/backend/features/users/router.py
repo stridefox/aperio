@@ -5,7 +5,7 @@ Router that implements the application's user management.
 """
 
 # Importing the necessary modules 
-from fastapi import APIRouter, Body, status
+from fastapi import APIRouter, Body, Request, status
 from pydantic import SecretStr
 from typing import Annotated, List
 
@@ -40,6 +40,7 @@ req_id = RequestIDGenerator().request_id
 )
 def add_new_user(
     user_details: UserDetails, 
+    request: Request,
     db: db_conn, 
     request_id: req_id
 ): 
@@ -56,7 +57,7 @@ def add_new_user(
     """
 
     # Calling the service layer to add the user
-    return user_service.add_new_user(user_details, db, request_id)
+    return user_service.add_new_user(user_details, request.state.user_info.username, db, request_id)
 
 # TODO {@stridefox}: Implement multiple user onboarding with excel 
 
@@ -68,6 +69,7 @@ def add_new_user(
 def update_user_password(
     user_id: Annotated[int, Body()],
     new_password: Annotated[SecretStr, Body()],
+    request: Request,
     db: db_conn,
     request_id: req_id,
 ):
@@ -85,7 +87,7 @@ def update_user_password(
     """
 
     # Calling the service layer to update the password
-    return user_service.update_user_password(user_id, new_password, db, request_id)
+    return user_service.update_user_password(user_id, new_password, request.state.user_info.username, db, request_id)
 
 @user_router.put(
     path = "/suspend",
@@ -94,6 +96,7 @@ def update_user_password(
 )
 def suspend_user(
     user_id: int,
+    request: Request,
     db: db_conn,
     request_id: req_id,
 ):
@@ -110,7 +113,7 @@ def suspend_user(
     """
     
     # Calling the service layer to suspend the user
-    return user_service.suspend_user(user_id, db, request_id)
+    return user_service.suspend_user(user_id, request.state.user_info.username, db, request_id)
 
 
 @user_router.delete(

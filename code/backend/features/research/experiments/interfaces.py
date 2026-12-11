@@ -4,21 +4,20 @@
 Implements the interface for the experiments feature
 """
 
-# Importing the necessary modules 
-from fastapi import UploadFile, File
+# Importing the necessary modules
 from pymysql.connections import Connection
 from typing import Protocol, runtime_checkable, List
 
 
 # Importing from local modules
 from core.response_model import ResponseModel
+from features.auth.schema.input import UserInformation
 from features.research.experiments.schema.input import ExperimentInput, ExperimentResultsInput
 from features.research.experiments.schema.response import ExperimentResponse, ExperimentResultsResponse
 
 
 @runtime_checkable
 class ExperimentInterface(Protocol):
-
     @property
     def purpose(self) -> str:
         """
@@ -26,127 +25,119 @@ class ExperimentInterface(Protocol):
         """
         ...
 
-    def create_experiment(
-        self, 
-        db: Connection, 
-        experiment_info: ExperimentInput) -> ResponseModel[ExperimentResponse]:
+    def create_experimentdetails(self, db: Connection, request_id: str, experiment_info: ExperimentInput,
+                                 user_info: UserInformation) -> ResponseModel[ExperimentResponse]:
         """
         Validate input and create experiment entry.
 
         Args:
             db (Connection): The database connection object.
-            experiment_id (int): The identifier of the relevant experiment.
-            deliverable_id (int): The unique identifier of the relevant deliverable.
-            experiment_title (str): Title of the experiments.
-            experiment_desc (str): Description
-            experiment_method (str): Method explained.
+            request_id (str): The ID of the request made.
+            experiment_info (ExperimentInput): New values to be set.
+            user_info (UserInformation): The logged-in user creating the experiment.
         """
 
-    def get_experiment(
-            self, 
-            db: Connection, 
-            experiment_id: int) -> ResponseModel[ExperimentResponse]:
+    def get_experimentdetails(self, db: Connection, request_id: str, experiment_id: int) -> ResponseModel[ExperimentResponse]:
         """
         Return experiment details.
 
         Args:
             db (Connection): The database connection object.
+            request_id (str): The ID of the request made.
             experiment_id (int): The identifier of the relevant experiment.
         """
 
-    def update_experiment(
-            self, 
-            db: Connection, 
-            experiment_id: int, 
-            experiment_info: ExperimentInput) -> ResponseModel[ExperimentResponse]:
+    def update_experimentdetails(self, db: Connection, request_id: str, experiment_id: int,
+                                 experiment_info: ExperimentInput) -> ResponseModel[ExperimentResponse]:
         """
         Validate input and edit experiment details entry.
 
         Args:
             db (Connection): The database connection object.
+            request_id (str): The ID of the request made.
             experiment_id (int): The identifier of the relevant experiment.
-            column_name (str): Column to change
-            new_value (Any): New value          
+            experiment_info (ExperimentInput): New values to be set.
         """
 
-    def delete_experiment(
-            self, 
-            db: Connection, 
-            experiment_id: int
-        ) -> ResponseModel[ExperimentResponse]:
+    def delete_experimentdetails(self, db: Connection, request_id: str, experiment_id: int) -> ResponseModel[ExperimentResponse]:
         """
-        Delete experiment entry.
+        Delete experiment entry and its results.
 
         Args:
             db (Connection): The database connection object.
+            request_id (str): The ID of the request made.
             experiment_id (int): The identifier of the relevant experiment.
         """
 
-    def import_experiment_results(
-            self, 
-            db: Connection, 
-            experiment_id: int, 
-            file: UploadFile = File(...)
-        ) -> ResponseModel:
+    def list_deliverable_experiments(self, db: Connection, request_id: str, deliverable_id: int,
+                                     skip: int = 0, limit: int = 15) -> ResponseModel[List[ExperimentResponse]]:
         """
-        Mass-updates experiment results from a file.
+        List all experiments within a deliverable.
 
         Args:
             db (Connection): The database connection object.
-            experiment_id (int): The identifier of the relevant experiment.
-            file (UploadFile): file with values.        
+            request_id (str): The ID of the request made.
+            deliverable_id (int): The identifier of the relevant deliverable.
+            skip (int): Experiments to skip.
+            limit (int): Most experiments to return.
         """
 
-    def create_experiment_results(
-            self, 
-            db: Connection, 
-            experiment_id: int, 
-            exp_result_info: List[ExperimentResultsInput]
-        ) -> ResponseModel:
+    def list_project_experiments(self, db: Connection, request_id: str, project_id: int,
+                                 skip: int = 0, limit: int = 15) -> ResponseModel[List[ExperimentResponse]]:
+        """
+        List all experiments within a project.
+
+        Args:
+            db (Connection): The database connection object.
+            request_id (str): The ID of the request made.
+            project_id (int): The identifier of the relevant project.
+            skip (int): Experiments to skip.
+            limit (int): Most experiments to return.
+        """
+
+    def create_experiment_results(self, db: Connection, request_id: str, experiment_id: int,
+                                  exp_result_info: ExperimentResultsInput) -> ResponseModel[ExperimentResultsResponse]:
         """
         Add a new result.
 
         Args:
             db (Connection): The database connection object.
-            experiment_id (int): The identifier of the relevant experiment.
-            research_data (dict): A dictionary containing the data. Validation of the data should be performed in this method.    
+            request_id (str): The ID of the request made.
+            experiment_id (int): The experiment the result belongs to.
+            exp_result_info (ExperimentResultsInput): Entry.
         """
 
-    def edit_experiment_result(
-            self, 
-            db: Connection, 
-            exp_result_info: ExperimentResultsInput
-        ) -> ResponseModel[ExperimentResultsResponse]:
+    def edit_experiment_result(self, db: Connection, request_id: str, result_id: int,
+                               exp_result_info: ExperimentResultsInput) -> ResponseModel[ExperimentResultsResponse]:
         """
-        Edit experiment-specific results where where_clause = true.
+        Edit one experiment result.
 
         Args:
             db (Connection): The database connection object.
-            experiment_id (int): The identifier of the relevant experiment.
-            column_name (str): Column to change
-            new_value (Any): New value     
-            where_clause (str):
+            request_id (str): The ID of the request made.
+            result_id (int): The ID of the result to edit.
+            exp_result_info (ExperimentResultsInput): New values to be set.
         """
 
-    def delete_experiment_result(
-            self, 
-            db: Connection, 
-            experiment_id: int
-        ) -> ResponseModel[ExperimentResultsResponse]:
+    def delete_experiment_result(self, db: Connection, request_id: str, result_id: int) -> ResponseModel[ExperimentResultsResponse]:
         """
-        Deletes entries where where_clause = true.
+        Deletes one experiment result.
 
         Args:
             db (Connection): The database connection object.
-            experiment_id (int): The identifier of the relevant experiment.
-            where_clause (str): Predicate.
-        """ 
-
-    def query_result_data(self, db: Connection, experiment_id: int, query: str) -> ResponseModel[ExperimentQueryResponse]:
+            request_id (str): The ID of the request made.
+            result_id (int): The ID of the result to delete.
         """
-        Run queries on all result_data in given experiment. 
+
+    def list_experiment_results(self, db: Connection, request_id: str, experiment_id: int,
+                                skip: int = 0, limit: int = 15) -> ResponseModel[List[ExperimentResultsResponse]]:
+        """
+        Lists an experiment's results.
 
         Args:
             db (Connection): The database connection object.
-            query (str): SQL query        
-        """    
+            request_id (str): The ID of the request made.
+            experiment_id (int): The experiment whose results are listed.
+            skip (int): Results to skip.
+            limit (int): Most results to return.
+        """

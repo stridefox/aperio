@@ -6,6 +6,7 @@ Implements the response model for the auth feature
 
 # Importing the necessary modules 
 from pydantic import BaseModel
+from typing import List, Optional
 
 class TokenResponse(BaseModel):
     """
@@ -17,4 +18,11 @@ class TokenResponse(BaseModel):
     """
     
     token_type: str
-    access_token: str 
+    access_token: str
+
+class CurrentUserResponse(BaseModel):
+    username: str
+    user_type: str
+    role_id: int
+    role_title: Optional[str] = None
+    permissions: List[str] = []

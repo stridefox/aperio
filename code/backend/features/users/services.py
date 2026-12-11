@@ -11,6 +11,7 @@ from pymysql.connections import Connection
 from typing import Optional
 
 # Importing from local modules 
+from core.exceptions import APIException
 from core.logging import Logger
 from core.response_model import ResponseModel, APIResponse
 from core.security import PasswordManager
@@ -41,11 +42,22 @@ class UserService(UserInterface):
     @property
     def purpose(self) -> str:
         return "Handles user creation, updates, suspension, deletion, and retrieval."
-    
+
+    def _actor_id(self, actor_username: str, db: Connection, request_id: str) -> int:
+        actor = self.queryagent.execute_query(
+            db_connection = db,
+            query = self.user_query.VIEW_USER_BY_USERNAME,
+            params = (actor_username,)
+        )
+        if not actor:
+            raise UserNotFoundError("The logged-in user no longer exists.", request_id = request_id)
+        return actor["user_id"]
+
     def add_new_user(
-        self, 
-        user_details: UserDetails, 
-        db: Connection, 
+        self,
+        user_details: UserDetails,
+        actor_username: str,
+        db: Connection,
         request_id: str
     ) -> ResponseModel[UserResponse]:
         user_logger.info(
@@ -57,29 +69,34 @@ class UserService(UserInterface):
             user_details.password.get_secret_value()
         )
 
-        # Calling the query to insert user information to the database
-        self.queryagent.execute_query(
-            db_connection = db, 
-            query = self.user_query.INSERT_USER, 
-            params = (
-                user_details.username,
-                hashed_password, 
-                user_details.email, 
-                user_details.first_name, 
-                user_details.last_name, 
-                user_details.user_type,
-                user_details.is_active,
-                user_details.role_id,
-                user_details.supervisor_id,
-                user_details.created_by
-            )
-        )
+        actor_id = self._actor_id(actor_username, db, request_id)
 
-        # Fetching the newly created user record
+        # Calling the query to insert user information to the database
+        try:
+            self.queryagent.execute_query(
+                db_connection = db, 
+                query = self.user_query.INSERT_USER, 
+                params = (
+                    user_details.username,
+                    hashed_password, 
+                    user_details.email, 
+                    user_details.first_name, 
+                    user_details.last_name, 
+                    user_details.user_type,
+                    user_details.is_active,
+                    user_details.role_id,
+                    user_details.supervisor_id,
+                    actor_id
+                )
+            )
+        except APIException as error:
+            error.request_id = request_id
+            raise
+
+        # Fetching the newly created user record (by ID, since the insert trigger trims the username)
         query = self.queryagent.execute_query(
             db_connection = db,
-            query = self.user_query.VIEW_USER_BY_USERNAME,
-            params = (user_details.username,)
+            query = self.user_query.VIEW_LAST_INSERTED_USER
         )
 
         if query: 
@@ -102,6 +119,7 @@ class UserService(UserInterface):
         self,
         user_id: int,
         new_password: SecretStr,
+        actor_username: str,
         db: Connection,
         request_id: str,
     ):
@@ -117,6 +135,7 @@ class UserService(UserInterface):
                 self.password_manager.encrypt_password(
                     new_password.get_secret_value()
                 ),
+                self._actor_id(actor_username, db, request_id),
                 user_id
             )
         )
@@ -150,9 +169,10 @@ class UserService(UserInterface):
     def suspend_user(
         self,
         user_id: int,
+        actor_username: str,
         db: Connection,
         request_id: str,
-    ): 
+    ):
         user_logger.info(
             "PUT /users/suspend [{}] - Suspend user request received for user: {}".format(request_id, user_id)
         )
@@ -160,8 +180,8 @@ class UserService(UserInterface):
         # Calling the query to suspend user
         self.queryagent.execute_query(
             db_connection = db, 
-            query = self.user_query.SUSPEND_USER, 
-            params = (user_id,)
+            query = self.user_query.SUSPEND_USER,
+            params = (self._actor_id(actor_username, db, request_id), user_id)
         )
 
         # Fetching the suspended user record
@@ -211,11 +231,21 @@ class UserService(UserInterface):
             raise UserDeleteError(request_id = request_id)
 
         # Calling the query to delete user
-        self.queryagent.execute_query(
-            db_connection = db, 
-            query = self.user_query.DELETE_USER, 
-            params = (user_id,)
-        )
+        try:
+            self.queryagent.execute_query(
+                db_connection = db, 
+                query = self.user_query.DELETE_USER, 
+                params = (user_id,)
+            )
+        except APIException as error:
+            # A foreign key is the only way this delete can fail
+            if error.api_status_code == 40000:
+                error.api_status_message = (
+                    "This user is referenced by other records, such as ones they created or logged. "
+                    "Suspend them instead."
+                )
+            error.request_id = request_id
+            raise
         
         user_logger.info(
             "DELETE /users/remove [{}] - User removed successfully for user: {}".format(request_id, user_id)

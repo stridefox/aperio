@@ -26,14 +26,14 @@ class InputLiteratureDetails(BaseModel):
     @field_validator("source")
     @classmethod
     def valid_source(cls, v: str) -> str:
-        if not (v is None or re.search(r'[-a-zA-Z0-9@:%._\\+~#=]{1,256}\\.[a-zA-Z0-9()]{1,6}\\b([-a-zA-Z0-9()@:%_\\+.~#?&//=]*)', v) or v.strip() in {'print journal', 'book', 'conference paper'}):
+        if not (v is None or re.search(r'[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)', v) or v.strip().lower() in {'print journal', 'book', 'conference paper'}):
             raise ValueError(f"Unknown source '{v}'")
         return v  
 
     @field_validator("doi")
     @classmethod
     def valid_doi(cls, v: str) -> str:
-        if not re.search(r'(10[.][0-9]{4,}[^\\s"\\/<>]*\/[^\\s"<>]+)', v):
+        if not re.search(r'10[.][0-9]{4,}[^\s"/<>]*/[^\s"<>]+', v):
             raise ValueError(f"Unknown doi '{v}'")
         return v  
   
@@ -59,7 +59,7 @@ class AuthorDetails(BaseModel):
     @field_validator("profession")
     @classmethod
     def valid_profession(cls, v: str) -> str:
-        if (not v is None) or v.strip().lower() not in ['professor', 'researcher', 'scientist', 
+        if v is not None and v.strip().lower() not in ['professor', 'researcher', 'scientist', 
                                                   'engineer', 'student', 'author', 'editor', 
                                                   'medical practitioner', 'analyst', 
                                                   'mental health professional', 

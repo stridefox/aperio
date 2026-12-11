@@ -26,3 +26,9 @@ export function refresh() {
   }
   return pendingRefresh
 }
+
+// The logged-in user's role and the names of the permissions it grants
+export async function me() {
+  const response = await client.get('/auth/me')
+  return response.data.api_data.data
+}

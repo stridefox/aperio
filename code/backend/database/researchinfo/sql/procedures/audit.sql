@@ -58,8 +58,7 @@ proc: BEGIN
         LEAVE proc;
     END IF;
 
-    IF p_action <> 'DELETE'
-        AND @aperio_query_id IS NOT NULL
+    IF @aperio_query_id IS NOT NULL
         AND EXISTS (SELECT 1 FROM QueryLog WHERE query_id = @aperio_query_id)
         AND NOT EXISTS (
             SELECT 1 FROM DataChangeLog
@@ -76,16 +75,58 @@ proc: BEGIN
             CONCAT(p_action, ' ExperimentResults WHERE result_id = ', p_result_id,
                    ' AND experiment_id = ', p_experiment_id,
                    ' AND research_id = ', p_research_id,
-                   ' -- captured by trigger',
-                   IF(p_action = 'DELETE', CONCAT('; old values: ', v_old_data), '')),
+                   ' -- captured by trigger'),
             p_action, v_user_id, v_query_id);
     END IF;
 
-    IF p_action <> 'DELETE' THEN
-        INSERT INTO DataChangeLog (old_data, updated_data, query_id,
-                                   result_id, experiment_id, research_id)
-            VALUES (v_old_data, v_updated_data, v_query_id,
-                    p_result_id, p_experiment_id, p_research_id);
+    INSERT INTO DataChangeLog (old_data, updated_data, query_id,
+                               result_id, experiment_id, research_id)
+        VALUES (v_old_data, v_updated_data, v_query_id,
+                p_result_id, p_experiment_id, p_research_id);
+END$$
+
+CREATE PROCEDURE log_experiment_results_removal(
+    IN p_deleted_row TEXT,
+    IN p_research_id INT,
+    IN p_experiment_id INT,
+    IN p_fallback_user_id INT
+)
+COMMENT "Feature: Logs | Logs the ExperimentResults a cascade is about to delete (no triggers fire on cascaded rows), all under one QueryLog row. NULL p_experiment_id means every experiment of the research."
+BEGIN
+    DECLARE v_done BOOLEAN DEFAULT FALSE;
+    DECLARE v_saved_query_id INT DEFAULT @aperio_query_id;
+    DECLARE v_query_id INT;
+    DECLARE v_result_id, v_experiment_id INT;
+    DECLARE v_value DECIMAL(10, 2);
+    DECLARE v_metric VARCHAR(10);
+    DECLARE v_desc TEXT;
+    DECLARE c_results CURSOR FOR
+        SELECT result_id, experiment_id, result_value, metric, result_desc FROM ExperimentResults
+            WHERE research_id = p_research_id
+              AND (p_experiment_id IS NULL OR experiment_id = p_experiment_id);
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = TRUE;
+
+    IF EXISTS (SELECT 1 FROM ExperimentResults
+                   WHERE research_id = p_research_id
+                     AND (p_experiment_id IS NULL OR experiment_id = p_experiment_id)) THEN
+        IF @aperio_query_id IS NULL OR NOT EXISTS (SELECT 1 FROM QueryLog WHERE query_id = @aperio_query_id) THEN
+            CALL log_query(CONCAT('DELETE ', p_deleted_row, ' -- captured by trigger'),
+                           'DELETE', COALESCE(@aperio_user_id, p_fallback_user_id), v_query_id);
+            SET @aperio_query_id = v_query_id;
+        END IF;
+
+        OPEN c_results;
+        read_loop: LOOP
+            FETCH c_results INTO v_result_id, v_experiment_id, v_value, v_metric, v_desc;
+            IF v_done THEN
+                LEAVE read_loop;
+            END IF;
+            CALL log_experiment_result_change('DELETE', v_result_id, v_experiment_id, p_research_id,
+                                              v_value, v_metric, v_desc, NULL, NULL, NULL);
+        END LOOP;
+        CLOSE c_results;
+
+        SET @aperio_query_id = v_saved_query_id;
     END IF;
 END$$
 

@@ -19,7 +19,11 @@ from features.permission_manager import PERMISSION_MAPPER
 from features.users.router import user_router
 from features.permissions.router import permissions_router
 from features.roles.router import roles_router
+from features.audit.router import audit_router
+from features.research.router import research_router
 from features.research.deliverables.router import deliverables_router
+from features.research.literatures.router import literatures_router
+from features.research.experiments.router import experiment_router
 
 # Creating instances of the managers and dependencies
 jwt_manager = JWTManager()
@@ -62,9 +66,13 @@ def validate_user_access(
 router = APIRouter(dependencies=[Depends(validate_user_access)])
 
 # Including the feature routers -- Adding a new feature? Add the router here
+router.include_router(audit_router)
 router.include_router(user_router)
 router.include_router(permissions_router)
 router.include_router(roles_router)
+router.include_router(research_router)
 router.include_router(deliverables_router)
+router.include_router(literatures_router)
+router.include_router(experiment_router)
 
 

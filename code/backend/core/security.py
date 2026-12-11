@@ -8,11 +8,12 @@ Implements the security utilities for the backend: password hashing
 # Importing from local modules
 from core.config import SecuritySettings
 from core.requesthelper import RequestIDGenerator
+from database.query_executor import QueryExecutor
 from database.researchinfo.connection import RelationalDatabaseConnection
+from features.auth.query import AuthQuery
 from features.auth.schema.input import UserInformation
 from features.auth.schema.response import TokenResponse
 from features.auth.exceptions import InvalidToken, TokenExpired
-from features.auth.services import AuthService
 
 # Importing the necessary modules
 import jwt
@@ -83,6 +84,13 @@ class JWTManager:
     oauth2_scheme = OAuth2PasswordBearer(tokenUrl = "/auth/login")
     db_conn = RelationalDatabaseConnection().db_connection
     req_id = RequestIDGenerator().request_id
+    queryagent = QueryExecutor()
+    auth_query = AuthQuery()
+
+    def _is_invalidated(self, token: str, db) -> bool:
+        # Checked here rather than through AuthService, which imports this module
+        result = self.queryagent.execute_query(db, self.auth_query.CHECK_INVALID, (token,))
+        return bool(result and result.get("is_present"))
 
     def encode_jwt_token(self, data: UserInformation) -> TokenResponse:
 
@@ -118,7 +126,7 @@ class JWTManager:
         try: 
 
             # Checking if the token is valid and decoding it
-            if AuthService().check_invalid_token(token, db):
+            if self._is_invalidated(token, db):
                 raise InvalidToken(
                     "The provided token is invalidated.",
                     request_id = request_id
@@ -155,7 +163,7 @@ class JWTManager:
         try: 
 
             # Checking if the token has been invalidated
-            if AuthService().check_invalid_token(token, db):
+            if self._is_invalidated(token, db):
                 raise InvalidToken(
                     "The provided token is invalidated.",
                     request_id = request_id

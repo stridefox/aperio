@@ -2,8 +2,10 @@
 # Response schemas / Pydantic models for the 'research/literatures' feature.
 
 
-from pydantic import BaseModel, Field, PositiveInt
-from typing import Annotated, Optional
+import json
+
+from pydantic import BaseModel, Field, PositiveInt, field_validator
+from typing import Annotated, List, Optional
 
 class LiteratureResponse(BaseModel):
     """
@@ -20,24 +22,6 @@ class LiteratureResponse(BaseModel):
     source: Optional[str] = None
     deliverable_id: PositiveInt
   
-class WorkResponse(BaseModel):
-    """
-   Respond with literature + attribution info
-    
-    Args:
-        doi: (str): serving as pkey
-        title (str): title 
-        source (str): source
-        deliverable_id (int): most recent relevant deliverable
-        authors (list[str]): pulled via joins to attribution to authors, last_name attribute
-   
-    """
-    doi: Annotated[str, Field(min_length=1,max_length=255)]
-    title: Annotated[str, Field(min_length=1,max_length=64)] 
-    source: Optional[str] = None
-    authors: list[str]
-    deliverable_id: PositiveInt
-
 class AuthorResponse(BaseModel):
     """
     Return an author's info.
@@ -58,3 +42,27 @@ class AuthorResponse(BaseModel):
     active_since: Optional[int] = None
     reference: Optional[str] = None
 
+class WorkResponse(BaseModel):
+    """
+   Respond with literature + attribution info
+    
+    Args:
+        doi: (str): serving as pkey
+        title (str): title 
+        source (str): source
+        deliverable_id (int): most recent relevant deliverable
+        deliverable_title (str): that deliverable's title
+        authors (list[AuthorResponse]): pulled via joins to attribution to authors
+   
+    """
+    doi: Annotated[str, Field(min_length=1,max_length=255)]
+    title: Annotated[str, Field(min_length=1,max_length=64)] 
+    source: Optional[str] = None
+    deliverable_id: PositiveInt
+    deliverable_title: Optional[str] = None
+    authors: List[AuthorResponse] = []
+
+    @field_validator("authors", mode = "before")
+    @classmethod
+    def parse_authors(cls, value):
+        return json.loads(value) if isinstance(value, (str, bytes)) else value
