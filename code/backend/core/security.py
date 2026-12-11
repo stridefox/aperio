@@ -92,6 +92,12 @@ class JWTManager:
         result = self.queryagent.execute_query(db, self.auth_query.CHECK_INVALID, (token,))
         return bool(result and result.get("is_present"))
 
+    def _ensure_active(self, user_info: UserInformation, db, request_id: str):
+        # A suspended or deleted user's tokens stop working right away, not when they expire
+        result = self.queryagent.execute_query(db, self.auth_query.CHECK_ACTIVE, (user_info.user_id,))
+        if not (result and result.get("is_active")):
+            raise InvalidToken("This account is inactive or no longer exists.", request_id = request_id)
+
     def encode_jwt_token(self, data: UserInformation) -> TokenResponse:
 
         # Copying the data 
@@ -142,7 +148,9 @@ class JWTManager:
                 )
 
                 # Validating the payload
-                return UserInformation.model_validate(payload)
+                user_info = UserInformation.model_validate(payload)
+                self._ensure_active(user_info, db, request_id)
+                return user_info
 
         except jwt.ExpiredSignatureError:
             raise TokenExpired(request_id = request_id)
@@ -179,6 +187,7 @@ class JWTManager:
 
             # Validating the payload
             user_info = UserInformation.model_validate(payload)
+            self._ensure_active(user_info, db, request_id)
 
             # Checking if the token is expired 
             if datetime.now(tz=timezone.utc) >= datetime.fromtimestamp(payload["exp"], tz=timezone.utc):

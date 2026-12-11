@@ -32,6 +32,10 @@ class AuthQuery:
         END AS is_present
     """
 
+    CHECK_ACTIVE = """
+    SELECT is_active FROM Users WHERE user_id = %s
+    """
+
     CHECK_ROLE_PERMISSION = """
     SELECT CASE 
         WHEN EXISTS (
