@@ -42,7 +42,7 @@ class AuthService(AuthInterface):
             ResponseModel: A response model containing the access token and user information.
         """
         self.auth_service_logger.info("Login successful [{}]".format(request_id))
-
+        self.queryagent.execute("SET @aperio_user_id = %s", (query.get("user_id"),))
         # Getting the necessary data to generate the access token
         user_data = UserInformation(
             user_id = query.get("user_id"),
