@@ -31,6 +31,11 @@ PERMISSION_MAPPER: dict[str, dict[str, int]] = {
         "/research.deliverables/view/research/{research_id}": permissions.PERM_VIEW_RESEARCH,
         "/research.deliverables/view/{deliverable_id}": permissions.PERM_VIEW_RESEARCH,
         "/research.deliverables/view/{deliverable_id}/assignees": permissions.PERM_VIEW_RESEARCH,
+        "/research/literature/view": permissions.PERM_VIEW_RESEARCH,
+        "/research/literature/view/project/{research_project_id}": permissions.PERM_VIEW_RESEARCH,
+        "/research/literature/view/deliverable/{deliverable_id}": permissions.PERM_VIEW_RESEARCH,
+        "/research/literature/view/author/{author_id}": permissions.PERM_VIEW_RESEARCH,
+        "/research/authors/view/name": permissions.PERM_VIEW_RESEARCH,
     },
     "POST": {
         "/audit/pii-policies/add": permissions.PERM_VIEW_AUDIT_LOGS,
@@ -40,6 +45,8 @@ PERMISSION_MAPPER: dict[str, dict[str, int]] = {
         "/research/members/add": permissions.PERM_MANAGE_RESEARCH,
         "/research.deliverables/add": permissions.PERM_MANAGE_DELIVERABLES,
         "/research.deliverables/assign": permissions.PERM_MANAGE_DELIVERABLES,
+        "/research/literature/add": permissions.PERM_MANAGE_LITERATURE,
+        "/research/attribution/add": permissions.PERM_MANAGE_LITERATURE,
     },
     "PUT": {
         "/audit/pii-policies/update/{policy_id}": permissions.PERM_VIEW_AUDIT_LOGS,
@@ -47,6 +54,8 @@ PERMISSION_MAPPER: dict[str, dict[str, int]] = {
         "/users/suspend": permissions.PERM_SUSPEND_USER,
         "/research/update": permissions.PERM_MANAGE_RESEARCH,
         "/research.deliverables/update/{deliverable_id}": permissions.PERM_MANAGE_DELIVERABLES,
+        "/research/literature/update": permissions.PERM_MANAGE_LITERATURE,
+        "/research/authors/update": permissions.PERM_MANAGE_LITERATURE,
     },
     "DELETE": {
         "/audit/pii-policies/delete/{policy_id}": permissions.PERM_VIEW_AUDIT_LOGS,
@@ -56,5 +65,8 @@ PERMISSION_MAPPER: dict[str, dict[str, int]] = {
         "/research/members/remove/{research_id}/{user_id}": permissions.PERM_MANAGE_RESEARCH,
         "/research.deliverables/delete/{deliverable_id}": permissions.PERM_MANAGE_DELIVERABLES,
         "/research.deliverables/unassign": permissions.PERM_MANAGE_DELIVERABLES,
+        "/research/literature/remove": permissions.PERM_MANAGE_LITERATURE,
+        "/research/authors/remove": permissions.PERM_MANAGE_LITERATURE,
+        "/research/attribution/remove": permissions.PERM_MANAGE_LITERATURE,
     }
 }

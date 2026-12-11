@@ -10,17 +10,17 @@ Provides the input models needed for research
 
 # Importing the necessary modules 
 from pydantic import BaseModel, field_validator, Field, PositiveInt, TypeAdapter, ValidationInfo
-from typing import Annotated, Any
+from typing import Annotated, Any, Optional
 from datetime import datetime
 
 RESEARCHPROJ_COLTYPES = {
-    'started_on': TypeAdapter(datetime | None),
+    'started_on': TypeAdapter(Optional[datetime]),
     'expected_end_time': TypeAdapter(datetime),
-    'actual_end_time': TypeAdapter(datetime | None),
-    'is_tentative': TypeAdapter(bool | None),
+    'actual_end_time': TypeAdapter(Optional[datetime]),
+    'is_tentative': TypeAdapter(Optional[bool]),
     'started_by': TypeAdapter(PositiveInt),
-    'project_title': TypeAdapter(Annotated[str, Field(max_length=50)] | None),
-    'description': TypeAdapter(str | None)
+    'project_title': TypeAdapter(Optional[Annotated[str, Field(max_length=50)]]),
+    'description': TypeAdapter(Optional[str])
 }
 
 class  BaseResearchProject (BaseModel):
@@ -36,13 +36,13 @@ class  BaseResearchProject (BaseModel):
     project_title (string): Title of the research project.
     description (string): desc or notes
     """
-    started_on: datetime | None = None
+    started_on: Optional[datetime] = None
     expected_end_time: datetime
-    actual_end_time: datetime | None = None
-    is_tentative: bool | None = None
-    started_by: PositiveInt | None = None
+    actual_end_time: Optional[datetime] = None
+    is_tentative: Optional[bool] = None
+    started_by: Optional[PositiveInt] = None
     project_title: Annotated[str, Field(min_length=1, max_length=50)]
-    description: str | None = None
+    description: Optional[str] = None
 
 
 class  CreateResearchProject (BaseResearchProject):

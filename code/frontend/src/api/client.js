@@ -31,7 +31,12 @@ export function getErrorMessage(error, fallback = 'Something went wrong') {
   if (!error.response) {
     return 'Could not reach the server. Is the backend running?'
   }
-  return error.response.data?.api_data?.api_status_message ?? fallback
+  const data = error.response.data
+  // Request validation errors (422) use FastAPI's own shape: detail is a list of { msg }
+  if (Array.isArray(data?.detail)) {
+    return data.detail.map((item) => String(item.msg).replace(/^Value error, /, '')).join(' ') || fallback
+  }
+  return data?.api_data?.api_status_message ?? fallback
 }
 
 export default client

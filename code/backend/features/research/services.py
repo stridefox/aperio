@@ -1,7 +1,7 @@
 # features/research/services.py
 # Business logic for the 'research' feature. Called by the router.
 from datetime import datetime
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import status
 from pymysql.connections import Connection
@@ -48,7 +48,7 @@ class ResearchService(ResearchInterface):
             )
         ).to_json_response()
 
-    def create_research_project(self, db: Connection, request_id: str, started_on: datetime | None, expected_end_time: datetime, actual_end_time: datetime | None, is_tentative: bool | None, started_by: int | None, project_title: str, description: str | None) -> ResponseModel[ResearchActResponse]:
+    def create_research_project(self, db: Connection, request_id: str, started_on: Optional[datetime], expected_end_time: datetime, actual_end_time: Optional[datetime], is_tentative: Optional[bool], started_by: Optional[int], project_title: str, description: Optional[str]) -> ResponseModel[ResearchActResponse]:
         self.res_service_logger.info("Calling for creation of project [{}]".format(project_title))
 
         self.queryagent.execute_query(

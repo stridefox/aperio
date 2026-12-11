@@ -223,32 +223,6 @@ class AuthService(AuthInterface):
             )
         ).to_json_response()
 
-    def check_invalid_token(self, token: str, db: Connection):
-        """
-        Check if the token has been invalidated.
-        
-        Args:
-            token (str): The token to be checked.
-            db (Connection): The database connection.
-        
-        Returns:
-            bool: True if the token has been invalidated, False otherwise.
-        """
-        self.auth_service_logger.info("Checking if the token has been invalidated.")
-
-        # Passing the query and the input data 
-        query = self.queryagent.execute_query(
-            db,
-            self.auth_query.CHECK_INVALID,
-            (token,)
-        )
-
-        # Checking if the token is present in the invalidated tokens table
-        if query and query.get("is_present"):
-            return True
-        else:
-            return False
-
     def check_access_permission(
         self,
         role_id: int, 

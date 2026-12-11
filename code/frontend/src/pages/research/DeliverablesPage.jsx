@@ -173,7 +173,7 @@ export default function DeliverablesPage({ page }) {
       {dialog?.kind === 'delete' && (
         <ConfirmDialog
           title={`Delete ${dialog.deliverable.title}?`}
-          message="Its assignments are removed too. A deliverable that experiments or literature still refer to can't be deleted."
+          message="Its assignments and literature are removed too. A deliverable that experiments still refer to can't be deleted."
           confirmLabel="Delete"
           onConfirm={() => deliverables.remove(dialog.deliverable.deliverable_id)}
           onClose={() => setDialog(null)}

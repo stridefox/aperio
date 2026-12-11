@@ -74,7 +74,8 @@ INSERT INTO Permissions (permission_id, permission_name, permission_description,
     (11, 'view_audit_logs',      'Read the query log and data change log, and manage PII policies. (/audit/...)', TRUE, 1),
     (12, 'view_research',        'View research projects, their members and deliverables. (GET /research/..., GET /research.deliverables/...)', TRUE, 1),
     (13, 'manage_research',      'Create, update and delete research projects and their members. (POST/PUT/DELETE /research/...)', TRUE, 1),
-    (14, 'manage_deliverables',  'Create, update and delete deliverables and their assignees. (POST/PUT/DELETE /research.deliverables/...)', TRUE, 1);
+    (14, 'manage_deliverables',  'Create, update and delete deliverables and their assignees. (POST/PUT/DELETE /research.deliverables/...)', TRUE, 1),
+    (15, 'manage_literature',    'Create, update and delete literature, authors and attributions. (POST/PUT/DELETE /research/literature/..., /research/authors/..., /research/attribution/...)', TRUE, 1);
 
 -- Grants the Admin role every endpoint permission above except view_audit_logs, which is the Auditor's.
 INSERT INTO RolesToPermissions (role_id, permission_id, created_by) VALUES
@@ -90,7 +91,8 @@ INSERT INTO RolesToPermissions (role_id, permission_id, created_by) VALUES
     (1, 10, 1),
     (1, 12, 1),
     (1, 13, 1),
-    (1, 14, 1);
+    (1, 14, 1),
+    (1, 15, 1);
 
 -- Grants the Auditor role view_audit_logs.
 INSERT INTO RolesToPermissions (role_id, permission_id, created_by) VALUES

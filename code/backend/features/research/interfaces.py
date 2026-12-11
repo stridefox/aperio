@@ -4,7 +4,7 @@
 
 
 from pymysql.connections import Connection
-from typing import Protocol, runtime_checkable, Any
+from typing import Protocol, runtime_checkable, Any, Optional
 from datetime import datetime
 from core.response_model import ResponseModel
 from features.research.schema.response import ResearchActResponse, ProjectPPL
@@ -20,7 +20,7 @@ class ResearchInterface(Protocol):
         """
         ...
 
-    def create_research_project(self, db: Connection, request_id: str, started_on: datetime | None, expected_end_time: datetime, actual_end_time: datetime | None, is_tentative: bool | None, started_by: int | None, project_title: str, description: str | None) -> ResponseModel[ResearchActResponse]:
+    def create_research_project(self, db: Connection, request_id: str, started_on: Optional[datetime], expected_end_time: datetime, actual_end_time: Optional[datetime], is_tentative: Optional[bool], started_by: Optional[int], project_title: str, description: Optional[str]) -> ResponseModel[ResearchActResponse]:
         """
         Creates a new research project in the database.
 

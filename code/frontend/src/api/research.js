@@ -45,13 +45,24 @@ export const deliverables = {
     client.delete('/research.deliverables/unassign', { data: { deliverable_id: deliverableId, user_id: userId } }).then(unwrap),
 }
 
-// Stubs: the backend has no literature or experiment routes yet, so these paths are proposals
-// Keyed by doi, which contains slashes, so crudFor URL-encodes it
+// A DOI contains slashes, so the literature routes take it as the doi query parameter
 export const literatures = {
-  ...crudFor('/research/literatures'),
-  listAuthors: (doi) => client.get(`/research/literatures/${encodeId(doi)}/authors`).then(unwrap),
+  listForProject: (researchId) => fetchAllPages(`/research/literature/view/project/${encodeId(researchId)}`),
+  listForDeliverable: (deliverableId) => fetchAllPages(`/research/literature/view/deliverable/${encodeId(deliverableId)}`),
+  get: (doi) => client.get('/research/literature/view', { params: { doi } }).then(unwrap),
+  // authors are attributed by name and profession; an author already on file is reused
+  create: (literature, authors) => client.post('/research/literature/add', { inputinfo: literature, authors }).then(unwrap),
+  update: (doi, literature, authors) =>
+    client.put('/research/literature/update', { inputinfo: literature, authors }, { params: { doi } }).then(unwrap),
+  remove: (doi) => client.delete('/research/literature/remove', { params: { doi } }).then(unwrap),
+  unattribute: (doi, authorId) => client.delete('/research/attribution/remove', { params: { doi, author: authorId } }).then(unwrap),
 }
 
+export const authors = {
+  update: (authorId, body) => client.put('/research/authors/update', body, { params: { author_id: authorId } }).then(unwrap),
+}
+
+// Stub: the backend has no experiment routes yet, so these paths are proposals
 export const experiments = {
   ...crudFor('/research/experiments'),
   listResults: (experimentId) =>
