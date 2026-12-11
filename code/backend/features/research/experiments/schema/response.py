@@ -50,4 +50,17 @@ class ExperimentResultsResponse(BaseModel):
     result_value: float
     metric: str 
     result_desc: Optional[str] = None
-    
+
+
+class ExperimentQueryResponse(BaseModel):
+    """
+    A single table cell, to be returned as a list.
+
+    Attributes:
+        result_value (float): Stores the result of the experiment. 
+        metric (str): Stores the metric type of the value.
+        result_desc (Optional[str]): Provides the description of the result.
+    """
+    result_value: float
+    metric: str 
+    result_desc: Optional[str] = None
