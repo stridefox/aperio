@@ -10,6 +10,7 @@ from typing import Protocol, List, runtime_checkable
 
 # Importing from local modules 
 from core.response_model import ResponseModel
+from features.auth.schema.input import UserInformation
 from features.roles.schema.input import RolesInput
 from features.roles.schema.response import RolesResponse
 
@@ -25,6 +26,7 @@ class RolesInterface(Protocol):
         self, 
         db: Connection, 
         role_info: RolesInput, 
+        user_info: UserInformation,
         request_id: str
     ) -> ResponseModel[RolesResponse]:
         """
@@ -33,6 +35,7 @@ class RolesInterface(Protocol):
         Args:
             db (Connection): The database connection.
             role_info (RolesInput): The role information to add.
+            user_info (UserInformation): The logged-in user adding the role.
             request_id (str): The ID of the request.
 
         Returns:

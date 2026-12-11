@@ -6,7 +6,8 @@ Provides the queries to be used to query for auth operations.
 
 class AuthQuery: 
     VALIDATE_USER = """
-    SELECT 
+    SELECT
+      Users.user_id,
       Users.username,
       Users.user_type,
       Users.role_id,

@@ -3,8 +3,7 @@ CREATE DATABASE IF NOT EXISTS aperio_research_catalog;
 USE aperio_research_catalog;
 SET FOREIGN_KEY_CHECKS = 0;
 
--- TODO: Revisit users/roles because of ordering issues, SET FOREIGN_KEY_CHECKS = 0; is a temporary solution to the ordering issue
--- Can we use DATETIME instead of TIMESTAMP? Would that be better?
+-- TODO {@mianaomi}: Can we use DATETIME instead of TIMESTAMP? Would that be better?
 CREATE TABLE IF NOT EXISTS Users (
     user_id INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(30) NOT NULL UNIQUE,

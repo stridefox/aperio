@@ -10,10 +10,12 @@ class RolesQuery:
     INSERT INTO Roles (
         role_title, 
         role_description, 
-        is_critical
+        is_critical,
+        created_by
     ) VALUES (
         %s, 
         %s, 
+        %s,
         %s
     )
     """
@@ -21,9 +23,11 @@ class RolesQuery:
     INSERT_ROLE_TO_PERM = """
     INSERT INTO RolesToPermissions (
         role_id, 
-        permission_id
+        permission_id,
+        created_by
     ) VALUES (
         %s, 
+        %s,
         %s
     )
     """

@@ -5,7 +5,7 @@ Implements the routers for the roles feature
 """
 
 # Importing the necessary modules 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Request, status
 from typing import List
 
 # Importing from local modules 
@@ -39,6 +39,7 @@ req_id = RequestIDGenerator().request_id
     response_model = ResponseModel[RolesResponse]
 )
 def add_new_role(
+    request: Request,
     role_info: RolesInput,
     db: db_conn,
     request_id: req_id
@@ -54,7 +55,7 @@ def add_new_role(
     Returns:
         ResponseModel[RolesResponse]: The response model containing the added role
     """
-    return roles_service.add_new_role(role_info, db, request_id)
+    return roles_service.add_new_role(role_info, request.state.user_info, db, request_id)
 
 @roles_router.get(
     path = "/view/all", 

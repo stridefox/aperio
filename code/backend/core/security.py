@@ -12,6 +12,7 @@ from database.researchinfo.connection import RelationalDatabaseConnection
 from features.auth.schema.input import UserInformation
 from features.auth.schema.response import TokenResponse
 from features.auth.exceptions import InvalidToken, TokenExpired
+from features.auth.services import AuthService
 
 # Importing the necessary modules
 import jwt
@@ -21,7 +22,6 @@ from fastapi.security import OAuth2PasswordBearer
 from pydantic import ValidationError
 from pwdlib import PasswordHash
 from typing import Annotated
-
 from uuid import uuid4
 
 class PasswordManager:
@@ -115,8 +115,6 @@ class JWTManager:
         db: db_conn,
         request_id: req_id,
     ) -> UserInformation:
-        from features.auth.services import AuthService
-
         try: 
 
             # Checking if the token is valid and decoding it
@@ -152,7 +150,7 @@ class JWTManager:
         db: db_conn,
         request_id: req_id,
     ) -> TokenResponse:
-        from features.auth.services import AuthService
+        
 
         try: 
 
