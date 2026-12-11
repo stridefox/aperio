@@ -9,94 +9,33 @@ Provides the input models needed for research
 """
 
 # Importing the necessary modules 
-from pydantic import BaseModel, field_validator, Field, PositiveInt, TypeAdapter, ValidationInfo
-from typing import Annotated, Any
+from pydantic import BaseModel, Field, PositiveInt
+from typing import Annotated, Optional
 from datetime import datetime
-from fastapi import HTTPException
 
-RESEARCHPROJ_COLTYPES = {
-    'started_on': TypeAdapter(datetime | None),
-    'expected_end_time': TypeAdapter(datetime),
-    'actual_end_time': TypeAdapter(datetime | None),
-    'is_tentative': TypeAdapter(bool | None),
-    'started_by': TypeAdapter(PositiveInt),
-    'project_title': TypeAdapter(Annotated[str, Field(max_length=50)] | None),
-    'description': TypeAdapter(str | None)
-}
 
-class  BaseResearchProject (BaseModel):
+class ResearchProject (BaseModel):
     """
     Hold research project.
 
     Args:
-    started_on (datetime): Start date of project. May be null, will default to current.
-    expected_end_time (datetime): Projected end date of project. Not allowed to be null.
-    actual_end_time (datetime): Actual end date. May be null.
-    is_tentative (bool): Indicates whether project is tentative. Tentative projects are worth setting up even if not fully confirmed.
-    started_by (int): user id of the PI.
-    project_title (string): Title of the research project.
-    description (string): desc or notes
+        started_on (datetime): Start date of project. May be null, will default to current.
+        expected_end_time (datetime): Projected end date of project. Not allowed to be null.
+        actual_end_time (datetime): Actual end date. May be null.
+        is_tentative (bool): Indicates whether project is tentative. Tentative projects are worth setting up even if not fully confirmed.
+        started_by (int): user id of the PI.
+        project_title (string): Title of the research project.
+        description (string): desc or notes
     """
-    started_on: datetime | None
+    started_on: Optional[datetime] = None
     expected_end_time: datetime
-    actual_end_time: datetime | None
-    is_tentative: bool | None
+    actual_end_time: Optional[datetime] = None
+    is_tentative: Optional[bool] = None
     started_by: int 
-    project_title: str | None
-    description: str | None
+    project_title: Optional[Annotated[str, Field(min_length=1,max_length=50)]] = None
+    description: Optional[str] = None
 
-
-class  CreateResearchProject (BaseResearchProject):
-    """
-    Creates new project.
-    """
-    pass
-
-class  UpdateResearchProject (BaseModel):
-    """
-    Updates an existing research project.
-
-    Args:
-        research_id (int): Stores the research id of the project.
-        column_name (str): the name of the field to be updated
-        new_value (Any): the new value of the field
-    """
-    research_id: int
-    column_name: str
-    new_value: Any
-
-
-    @field_validator("column_name")
-    @classmethod
-    def valid_column(cls, v: str) -> str:
-        if v not in RESEARCHPROJ_COLTYPES:
-            raise ValueError(f"Unknown column '{v}'")
-        return v  
-
-    @field_validator("new_value")
-    @classmethod
-    def valid_value(cls, value, v: ValidationInfo):
-        column_name = v.data.get("column_name")
-        if column_name not in RESEARCHPROJ_COLTYPES:
-            raise ValueError(f"Unknown column '{column_name}'")
-
-        expected_type = RESEARCHPROJ_COLTYPES[column_name]
-
-        try: 
-            return expected_type.validate_python(value)
-        except Exception as e:
-            raise HTTPException(status_code=422, detail=str(e))      
-
-class  DeleteResearchProject (BaseModel):
-    """
-    Deletes an existing research project.
-
-    Args:
-        research_id (int): Stores the research id of the project.
-    """  
-    research_id: int
-
-class AssignUser(BaseModel):
+class UserToProject(BaseModel):
     """
     Assign a task.
 
@@ -107,14 +46,5 @@ class AssignUser(BaseModel):
     research_id: PositiveInt
     user_id: PositiveInt
 
-class DeassignUser(BaseModel):
-    """
-    Remove a task assignment.
-    
-    Args:
-        research_id (int): Stores the research id of the deliverable.
-        user_id (int): stores user id
-    """
-    research_id: PositiveInt
-    user_id: PositiveInt    
+
     
