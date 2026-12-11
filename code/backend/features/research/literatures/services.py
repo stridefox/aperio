@@ -72,13 +72,13 @@ class LiteratureServices(LiteratureInterface):
                           inputinfo: InputLiteratureDetails
                           ) -> ResponseModel[LiteratureResponse]:
         """
-        Validates input and updates a deliverable entry in the database.
+        Validates input and updates a literature entry in the database.
 
         Args:
             db (Connection): The database connection object.
             request_id (int): The ID of the request made. 
             doi (str): ID of the literature entry to be updated.
-            deliverable_data (DeliverableInput): The deliverable data to be added.
+            inputinfo (InputLiteratureDetails): The literature data to be added.
           
         """
         self.res_service_logger.info("Updating a new literature entry [{}]".format(request_id))
@@ -106,10 +106,7 @@ class LiteratureServices(LiteratureInterface):
             updated = self.queryagent.execute_query(
                 db_connection = db,
                 query = self.literature_query.GETLITENTRY,
-                params = (inputinfo.doi,
-                    inputinfo.title,
-                    inputinfo.source,
-                    inputinfo.deliverable_id,)         
+                params = (doi,)         
                 ) 
 
             self.res_service_logger.info("Literature entry updated successfully [{}]".format(request_id))
@@ -130,13 +127,13 @@ class LiteratureServices(LiteratureInterface):
                           inputinfo: AuthorDetails
                           ) -> ResponseModel[LiteratureResponse]:
         """
-        Validates input and updates a deliverable entry in the database.
+        Validates input and updates a author entry in the database.
 
         Args:
             db (Connection): The database connection object.
             request_id (int): The ID of the request made. 
             author_id (int): ID of the author entry to be updated.
-            deliverable_data (DeliverableInput): The deliverable data to be added.
+            inputinfo (AuthorDetails): The author data to be added.
            
         """
         self.res_service_logger.info("Updating an author entry [{}]".format(request_id))

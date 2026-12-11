@@ -40,13 +40,14 @@ class LiteratureInterface(Protocol):
                           authors: List[AuthorDetails]
                           ) -> ResponseModel[LiteratureResponse]:
         """
-        Validates input and updates a deliverable entry in the database.
+        Validates input and updates a literature entry in the database.
 
         Args:
             db (Connection): The database connection object.
             request_id (int): The ID of the request made. 
             doi (str): ID of the literature entry to be updated.
-            deliverable_data (DeliverableInput): The deliverable data to be added.
+            inputinfo (InputLiteratureDetails): The literature data to be added.
+            authors (List[AuthorDetails]): Authors related.
         """
  
     def update_authors(self, db: Connection,
@@ -56,13 +57,13 @@ class LiteratureInterface(Protocol):
                           inputinfo: AuthorDetails
                           ) -> ResponseModel[LiteratureResponse]:
         """
-        Validates input and updates a deliverable entry in the database.
+        Validates input and updates a author entry in the database.
 
         Args:
             db (Connection): The database connection object.
             request_id (int): The ID of the request made. 
             author_id (int): ID of the author entry to be updated.
-            deliverable_data (DeliverableInput): The deliverable data to be added.
+            inputinfo (AuthorDetails): The author data to be changed.
         """
 
     def get_literature(self, db: Connection, request_id: str, doi: str) -> ResponseModel[LiteratureResponse]:
