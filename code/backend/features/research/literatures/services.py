@@ -13,7 +13,7 @@ from core.logging import Logger
 from database.query_executor import QueryExecutor
 from features.research.deliverables.query import LiteratureQuery
 from features.research.exceptions import NotFound
-from features.research.literatures.schema.input import author, InputLiteratureDetails, AuthorDetails
+from features.research.literatures.schema.input import InputLiteratureDetails, AuthorDetails
 from features.research.literatures.schema.response import LiteratureResponse, AuthorResponse, WorkResponse
 from features.research.literatures.interfaces import LiteratureInterface
 #from features.research.literatures.exceptions import

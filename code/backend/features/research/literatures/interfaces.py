@@ -22,7 +22,6 @@ class LiteratureInterface(Protocol):
 
     def create_literature(self, db: Connection,
                           request_id: str,
-                          user_info: UserInformation,
                           inputinfo: InputLiteratureDetails
                           ) -> ResponseModel[LiteratureResponse]:
         """
@@ -38,8 +37,8 @@ class LiteratureInterface(Protocol):
     def update_literature(self, db: Connection,
                           request_id: str,
                           doi: str,
-                          user_info: UserInformation,
-                          inputinfo: InputLiteratureDetails
+                          inputinfo: InputLiteratureDetails,
+                          authors: List[AuthorDetails]
                           ) -> ResponseModel[LiteratureResponse]:
         """
         Validates input and updates a deliverable entry in the database.
@@ -71,7 +70,7 @@ class LiteratureInterface(Protocol):
             request_id (str): ID of the request made.
         """
 
-    def get_literature(self, db: Connection, user_info: UserInformation, request_id: str, doi: str) -> ResponseModel[LiteratureResponse]:
+    def get_literature(self, db: Connection, request_id: str, doi: str) -> ResponseModel[LiteratureResponse]:
         """
         Retrieves a specific literature entry from the database.
         
@@ -83,7 +82,7 @@ class LiteratureInterface(Protocol):
         """
 
       
-    def delete_literature(self, db: Connection, user_info: UserInformation, request_id: str, doi: str) -> ResponseModel:
+    def delete_literature(self, db: Connection, request_id: str, doi: str) -> ResponseModel:
         """
         Validates input and deletes a specific literature entry from the database.
         
@@ -94,7 +93,7 @@ class LiteratureInterface(Protocol):
             doi (str): doi (digital object identifier) is given to most written media. Serving as p-key.
         """
 
-    def list_all_literature(self, db: Connection, user_info: UserInformation, request_id: str, research_project_id: int) -> ResponseModel[List[LiteratureResponse]]:
+    def list_all_literature(self, db: Connection, request_id: str, research_project_id: int) -> ResponseModel[List[LiteratureResponse]]:
         """
         Lists all literature entries associated with a given research project.
 
@@ -106,7 +105,7 @@ class LiteratureInterface(Protocol):
         
         """
     
-    def list_deliverable_literature(self, db: Connection, user_info: UserInformation, request_id: str, deliverable_id: int) ->ResponseModel[List[LiteratureResponse]]:
+    def list_deliverable_literature(self, db: Connection, request_id: str, deliverable_id: int) ->ResponseModel[List[LiteratureResponse]]:
         """
         Lists all literature entries associated with a given deliverable.
         
@@ -118,7 +117,7 @@ class LiteratureInterface(Protocol):
         
         """
 
-    def search_all_literature_by_author(self, db: Connection, user_info: UserInformation, request_id: str, author_id: int) -> ResponseModel[List[LiteratureResponse]]:
+    def search_all_literature_by_author(self, db: Connection, request_id: str, author_id: int) -> ResponseModel[List[LiteratureResponse]]:
         """
         Searches for literature entries (database-wide) based on author.
         
@@ -130,7 +129,7 @@ class LiteratureInterface(Protocol):
                 
         """
 
-    def delete_author(self, db: Connection, user_info: UserInformation, request_id: str, author_id: int) -> ResponseModel:
+    def delete_author(self, db: Connection, request_id: str, author_id: int) -> ResponseModel:
         """
         Deletes a specific author entry from the database.
         
@@ -141,7 +140,7 @@ class LiteratureInterface(Protocol):
             author_id (int): relevant author.
         """
 
-    def find_author(self, db: Connection, user_info: UserInformation, request_id: str, fn: str, ln: str) -> ResponseModel[List[AuthorResponse]]:
+    def find_author(self, db: Connection, request_id: str, fn: str, ln: str) -> ResponseModel[List[AuthorResponse]]:
         """
         Find author by name.
 
