@@ -3,7 +3,7 @@
 
 
 from pydantic import BaseModel, Field, PositiveInt
-from typing import Annotated
+from typing import Annotated, Optional
 
 class LiteratureResponse(BaseModel):
     """
@@ -18,8 +18,8 @@ class LiteratureResponse(BaseModel):
    
     """
     doi: Annotated[str, Field(min_length=1,max_length=255)]
-    title: Annotated[str, Field(max_length=64)] 
-    source: str | None
+    title: Annotated[str, Field(min_length=1,max_length=64)] 
+    source: Optional[str] = None
     authors: list[str]
     deliverable_id: PositiveInt
   
@@ -38,26 +38,9 @@ class AuthorResponse(BaseModel):
 
     """
     author_id: PositiveInt
-    first_name: str | None
-    last_name: str | None
-    profession: str | None
-    active_since: int | None
-    reference: str | None
+    first_name: Optional[Annotated[str, Field(min_length=1,max_length=64)]] = None
+    last_name: Optional[Annotated[str, Field(min_length=1,max_length=64)]] = None
+    profession: Optional[Annotated[str, Field(min_length=1,max_length=64)]] = None
+    active_since: Optional[int] = None
+    reference: Optional[str] = None
 
-class AuthorResponseList(BaseModel):
-    """
-        Respond with a list of AuthorResponses.
-    
-        Args:
-            output (list[AuthorResponses])
-    """
-    output: list[AuthorResponse]
-    
-class LiteratureResponseList(BaseModel):
-    """
-    Respond with a list of LiteratureResponses.
-
-    Args:
-        output (list[LiteratureResponse])
-    """
-    output: list[LiteratureResponse]
