@@ -5,17 +5,7 @@ from pydantic import BaseModel, Field, StringConstraints, PositiveInt, field_val
 from typing import Annotated, Optional
 import re
 
-class author(BaseModel):
-    first_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1,max_length=64)]
-    last_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1,max_length=64)]
-    profession: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1,max_length=64)]
-    
-    @field_validator("profession")
-    @classmethod
-    def valid_profession(cls, v: str) -> str:
-        if v.strip().lower() not in {'professor', 'researcher', 'scientist', 'engineer', 'student', 'author', 'editor', 'medical practitioner', 'analyst', 'mental health professional', 'professor of practice', 'technical writer', 'archeologist', 'archivist', 'curator'}:
-            raise ValueError(f"Unknown profession '{v}'")
-        return v  
+ 
         
 
 class InputLiteratureDetails(BaseModel):
@@ -26,13 +16,11 @@ class InputLiteratureDetails(BaseModel):
         doi (str): doi (digital object identifier) is given to most written media. Serving as p-key.
         title (str): Title of the literature entry.
         source (str): Source of the literature entry. Either a URL or the terms 'print journal', 'book', or 'conference paper' for physical media.
-        authors (list): list of authors associated with the literature entry.
         deliverable_id (int): relevant deliverable
     """
     doi: Annotated[str, Field(min_length=1,max_length=255)]
     title: Annotated[str, Field(min_length=1,max_length=64)] 
     source: Optional[str]  = None
-    authors: list[author]
     deliverable_id: PositiveInt
  
     @field_validator("source")
@@ -61,7 +49,6 @@ class AuthorDetails(BaseModel):
     active_since (int): Date since the author has been active. May be null.
     reference (str): Reference associated with the author. May be null.
     """
-    author_id: PositiveInt
     author_first: Optional[Annotated[str, Field(max_length=64)]] = None
     author_last: Optional[Annotated[str, Field(max_length=64)]] = None
     active_since: Optional[int] = None
