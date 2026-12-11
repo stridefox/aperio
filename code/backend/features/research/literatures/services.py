@@ -11,7 +11,7 @@ from typing import List, Optional
 from core.response_model import ResponseModel, APIResponse
 from core.logging import Logger
 from database.query_executor import QueryExecutor
-from features.research.deliverables.query import LiteratureQuery
+from features.research.literatures.query import LiteratureQuery
 from features.research.exceptions import NotFound
 from features.research.literatures.schema.input import InputLiteratureDetails, AuthorDetails
 from features.research.literatures.schema.response import LiteratureResponse, AuthorResponse, WorkResponse
