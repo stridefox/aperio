@@ -34,6 +34,11 @@ class ResearchQuery:
     ORDER BY research_id;
     """
 
+    DELPROJEXPERIMENTS = """
+        DELETE FROM ExperimentDetails
+        WHERE research_id = %s
+    """
+
     DELPROJ = """
         DELETE FROM Research
         WHERE research_id = %s

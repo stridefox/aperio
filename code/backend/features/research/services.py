@@ -109,11 +109,24 @@ class ResearchService(ResearchInterface):
         self.res_service_logger.info("Calling for delete of project [{}]".format(project_id))
 
         project = self._get_project(db, project_id, request_id)
-        self.queryagent.execute_query(
-            db_connection = db,
-            query = self.res_query.DELPROJ,
-            params = (project_id,)
-        )
+
+        # Experiments go first: their deliverable FK is ON DELETE RESTRICT, which would block the cascade from Research
+        db.begin()
+        try:
+            self.queryagent.execute_query(
+                db_connection = db,
+                query = self.res_query.DELPROJEXPERIMENTS,
+                params = (project_id,)
+            )
+            self.queryagent.execute_query(
+                db_connection = db,
+                query = self.res_query.DELPROJ,
+                params = (project_id,)
+            )
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
 
         self.res_service_logger.info("DELETE /research/remove [{}] - Project removed successfully for Project: {}".format(request_id, project_id))
         return self._ok(request_id, "Project removed successfully", ResearchActResponse(**project))
