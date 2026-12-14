@@ -6,11 +6,23 @@
 #   3. Functions
 #   4. Procedures
 #   5. Triggers and Events
+# and writes each permission's ID into code/backend/.env as PERM_<NAME>.
+#
+# Usage: bash setup_database.sh [--reset]
+#   --reset   Drops the database and builds it again (asks you to confirm first).
 
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
+
+RESET=0
+for arg in "$@"; do
+    case "$arg" in
+        --reset) RESET=1 ;;
+        *) echo "[ERROR] Unknown option: $arg (use --reset)"; exit 1 ;;
+    esac
+done
 
 SQL_DIR="$BACKEND_DIR/database/researchinfo/sql"
 
@@ -45,10 +57,33 @@ done
 export MYSQL_PWD="$DB_PASSWORD"
 MYSQL_CMD=(mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER")
 
+# The backend reads each endpoint's permission ID from .env, so copy them from the Permissions table
+sync_permission_ids() {
+    local name id
+    while IFS=$'\t' read -r name id; do
+        set_env "PERM_$(printf '%s' "$name" | tr '[:lower:]' '[:upper:]')" "$id"
+    done < <("${MYSQL_CMD[@]}" -N -e "SELECT permission_name, permission_id FROM $DB_NAME.Permissions ORDER BY permission_id" | tr -d '\r')
+    echo "[OK] Wrote the permission IDs to code/backend/.env."
+}
+
+if [ "$RESET" -eq 1 ]; then
+    if [ -t 0 ]; then
+        echo "[WARN] --reset deletes the database '$DB_NAME' and everything in it."
+        read -r -p "       Type the database name to confirm: " confirm
+        if [ "$confirm" != "$DB_NAME" ]; then
+            echo "[INFO] Names didn't match. Nothing was changed."
+            exit 1
+        fi
+    fi
+    "${MYSQL_CMD[@]}" -e "DROP DATABASE IF EXISTS \`$DB_NAME\`"
+    echo "[OK] Dropped database '$DB_NAME'."
+fi
+
 # Skip if the database is already populated
 EXISTING_USERS="$("${MYSQL_CMD[@]}" -N -e "SELECT COUNT(*) FROM $DB_NAME.Users" 2>/dev/null || echo 0)"
 if [ "${EXISTING_USERS:-0}" -gt 0 ]; then
-    echo "[OK] Database '$DB_NAME' is already set up."
+    sync_permission_ids
+    echo "[OK] Database '$DB_NAME' is already set up. To rebuild it from scratch, run: bash setup_database.sh --reset"
     exit 0
 fi
 
@@ -57,9 +92,12 @@ echo "1. Creating database and loading DDLs..."
 
 echo "2. Loading basic data and mock data..."
 # Default admin password is 'admin123' hashed with Argon2id
-ADMIN_HASH='$argon2id$v=19$m=65536,t=3,p=4$H2PM+R8j5LzX2hvDuBciZA$879G2/y7iT28H+rL8s9/A9lY0w+X8y+Z1a2b3c4d5e6'
-if VENV_PATH="$(cd "$BACKEND_DIR" && pipenv --venv 2>/dev/null | tr -d '\r')" && [ -f "$VENV_PATH/Scripts/python.exe" ]; then
-    ADMIN_HASH="$("$VENV_PATH/Scripts/python.exe" -c "from pwdlib import PasswordHash; print(PasswordHash.recommended().hash('${ADMIN_PASSWORD:-admin123}'))" 2>/dev/null | tr -d '\r' || echo "$ADMIN_HASH")"
+ADMIN_HASH='$argon2id$v=19$m=65536,t=3,p=4$qPKw4kDO6AwgOaVi9/LmBw$2+pz0oe5l9Fza7j2znG3IRZ7g+vXH9b6g1docucSCsg'
+VENV_PATH="$(cd "$BACKEND_DIR" && pipenv --venv 2>/dev/null | tr -d '\r')" || true
+VENV_PY="$VENV_PATH/bin/python"
+[ -f "$VENV_PATH/Scripts/python.exe" ] && VENV_PY="$VENV_PATH/Scripts/python.exe"
+if [ -n "$VENV_PATH" ] && [ -f "$VENV_PY" ]; then
+    ADMIN_HASH="$("$VENV_PY" -c "from pwdlib import PasswordHash; print(PasswordHash.recommended().hash('${ADMIN_PASSWORD:-admin123}'))" 2>/dev/null | tr -d '\r' || echo "$ADMIN_HASH")"
 fi
 
 {
@@ -92,5 +130,7 @@ done
 for file in "$BACKEND_DIR"/features/*/sql/event.sql; do
     [ -f "$file" ] && "${MYSQL_CMD[@]}" "$DB_NAME" < "$file" >/dev/null 2>&1 || true
 done
+
+sync_permission_ids
 
 echo "[OK] Database '$DB_NAME' setup completed (default login: '${ADMIN_USERNAME:-admin}' / '${ADMIN_PASSWORD:-admin123}')."
